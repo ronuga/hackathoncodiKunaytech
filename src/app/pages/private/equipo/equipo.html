@@ -1,0 +1,492 @@
+<div
+  class="fixed inset-0 z-30 overflow-y-auto bg-white lg:static lg:z-auto lg:overflow-visible lg:bg-transparent"
+>
+  <div
+    class="mx-auto flex min-h-full max-w-xl flex-col gap-4 px-6 pt-12 pb-10 lg:min-h-0 lg:max-w-none lg:gap-5 lg:px-10 lg:pt-6"
+  >
+    <header class="flex items-center justify-between lg:hidden">
+      <a
+        [routerLink]="['/negocios', team()?.business?.id ?? '', 'inicio']"
+        aria-label="Volver"
+        class="flex size-11 items-center justify-center rounded-full bg-[#f4f6f5]"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </a>
+      <h1 class="truncate px-2 text-[17px] font-bold">Equipo de {{ team()?.business?.name }}</h1>
+      <span class="w-11"></span>
+    </header>
+
+    <a
+      [routerLink]="['/negocios', team()?.business?.id ?? '', 'inicio']"
+      class="hidden h-10 items-center gap-1.5 self-start rounded-full bg-white pr-3.5 pl-2 text-sm font-bold ring-[1.5px] ring-[#eef0ee] lg:flex"
+    >
+      <svg
+        class="size-[18px]"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+      Inicio de {{ team()?.business?.name }}
+    </a>
+    <div class="hidden flex-wrap items-baseline gap-3 lg:flex">
+      <h1 class="text-[26px] font-bold tracking-[-0.03em]">
+        Equipo de {{ team()?.business?.name }}
+      </h1>
+      <span class="text-sm text-muted"
+        >Invita a tus cajeros con su cuenta de Google. Cobran a tu cuenta Pey sin ver tu
+        llave.</span
+      >
+    </div>
+
+    @if (error()) {
+      <p
+        role="alert"
+        class="rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+      >
+        {{ error() }}
+      </p>
+    }
+    @if (notice()) {
+      <p
+        role="status"
+        class="rounded-xl bg-[#dcfbee] px-3.5 py-2.5 text-sm font-semibold text-[#1a3d2f]"
+      >
+        {{ notice() }}
+      </p>
+    }
+
+    @if (team(); as t) {
+      @if (!t.canCharge) {
+        <p class="rounded-xl bg-[#fff4dc] px-3.5 py-2.5 text-sm font-semibold text-[#8a5a00]">
+          Tu equipo aún no puede cobrar: el dueño tiene que abrir Cobra con su cuenta Pey conectada.
+        </p>
+      }
+
+      <div
+        class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] lg:items-start lg:gap-5"
+      >
+        <div class="contents lg:flex lg:flex-col lg:gap-5">
+          @if (t.requests.length) {
+            <section aria-label="Solicitudes para unirse" class="order-3 flex flex-col gap-2.5">
+              @for (r of t.requests; track r.id) {
+                <div
+                  class="flex flex-wrap items-center gap-3 rounded-[20px] bg-[#dcfbee] p-3.5 lg:rounded-3xl lg:px-5 lg:py-4"
+                >
+                  <span
+                    class="flex size-11 flex-none items-center justify-center rounded-full bg-white text-sm font-bold text-forest"
+                    >{{ initials(r.name) }}</span
+                  >
+                  <span class="flex min-w-0 flex-[1_1_200px] flex-col gap-0.5">
+                    <span class="truncate text-[15px] font-bold">{{ r.name }} quiere unirse</span>
+                    <span class="truncate text-[13px] text-[#1a3d2f]"
+                      >Escribió el ID del negocio · {{ r.email }}</span
+                    >
+                  </span>
+                  <span class="grid w-full grid-cols-[1fr_1.4fr] gap-2 lg:flex lg:w-auto">
+                    <button
+                      type="button"
+                      (click)="dropInvite(r.id)"
+                      [disabled]="busy()"
+                      class="h-11 cursor-pointer rounded-[14px] border-[1.5px] border-[#9fd9bd] px-4 text-sm font-bold disabled:opacity-50"
+                    >
+                      Rechazar
+                    </button>
+                    <button
+                      type="button"
+                      (click)="acceptRequest(r.id)"
+                      [disabled]="busy()"
+                      class="h-11 cursor-pointer rounded-[14px] bg-ink px-4 text-sm font-bold text-white disabled:opacity-50"
+                    >
+                      Aceptar como cajero
+                    </button>
+                  </span>
+                </div>
+              }
+            </section>
+          }
+
+          <section
+            aria-label="Personas del equipo"
+            class="order-4 flex flex-col lg:order-first lg:rounded-3xl lg:bg-white lg:px-5 lg:pt-2 lg:pb-3 lg:ring-[1.5px] lg:ring-[#eef0ee]"
+          >
+            <div class="flex items-center justify-between pb-1.5 lg:pt-3">
+              <h2 class="text-[19px] font-bold tracking-[-0.02em]">Personas</h2>
+              <span class="text-[13px] font-semibold text-muted lg:text-sm"
+                >{{ people() }} de {{ t.limit + 1 }}</span
+              >
+            </div>
+            <ul class="flex flex-col">
+              @for (m of t.members; track m.userId; let i = $index) {
+                <li class="border-t border-[#eef0ee] first:border-t-0 lg:first:border-t">
+                  <div class="flex items-center gap-3 py-3">
+                    <span
+                      class="flex size-11 flex-none items-center justify-center rounded-full text-sm font-bold"
+                      [class]="avatar(i)"
+                      >{{ initials(m.name) }}</span
+                    >
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span class="truncate text-[15px] font-bold"
+                        >{{ m.name }}{{ m.you ? ' (tú)' : '' }}</span
+                      >
+                      <span class="truncate text-[13px] text-muted">
+                        <span class="lg:hidden">{{ m.caja ?? 'Todas las cajas' }}</span>
+                        <span class="hidden lg:inline">{{ m.email }}</span>
+                        @if (m.paidToday) {
+                          · cobró hoy {{ money(m.paidToday) }}
+                        }
+                      </span>
+                    </span>
+                    <span class="hidden w-[110px] text-[13px] text-muted lg:block">{{
+                      m.caja ?? 'Todas las cajas'
+                    }}</span>
+                    <span
+                      class="flex-none rounded-full px-2.5 py-1 text-xs font-bold"
+                      [class]="m.role === 'owner' ? 'bg-ink text-mint' : 'bg-[#f4f6f5]'"
+                      >{{ roleLabel[m.role] }}</span
+                    >
+                    @if (canEdit(m)) {
+                      <button
+                        type="button"
+                        (click)="toggleEdit(m.userId)"
+                        [attr.aria-expanded]="editing() === m.userId"
+                        [attr.aria-label]="'Opciones de ' + m.name"
+                        class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl hover:bg-soft"
+                      >
+                        <svg
+                          class="size-[18px]"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <circle cx="5" cy="12" r="1.8" />
+                          <circle cx="12" cy="12" r="1.8" />
+                          <circle cx="19" cy="12" r="1.8" />
+                        </svg>
+                      </button>
+                    } @else {
+                      <span class="hidden w-11 lg:block"></span>
+                    }
+                  </div>
+                  @if (editing() === m.userId) {
+                    <div class="mb-3 flex flex-col gap-3 rounded-[18px] bg-[#f6f6f6] p-3.5">
+                      @if (t.role === 'owner') {
+                        <div
+                          role="group"
+                          aria-label="Rol"
+                          class="grid grid-cols-2 gap-1 rounded-[14px] bg-white p-1"
+                        >
+                          @for (r of memberRoles; track r) {
+                            <button
+                              type="button"
+                              (click)="setRole(m, r)"
+                              [attr.aria-pressed]="m.role === r"
+                              [disabled]="busy()"
+                              class="h-10 cursor-pointer rounded-[10px] text-sm font-bold"
+                              [class]="m.role === r ? 'bg-ink text-white' : 'text-muted'"
+                            >
+                              {{ roleLabel[r] }}
+                            </button>
+                          }
+                        </div>
+                      }
+                      <label class="flex items-center justify-between gap-3 text-sm font-semibold">
+                        Caja
+                        <select
+                          (change)="setCaja(m, $event)"
+                          [disabled]="busy()"
+                          class="h-10 rounded-xl border-[1.5px] border-line bg-white px-3 text-sm font-bold"
+                        >
+                          @for (c of cajas(); track c) {
+                            <option [value]="c" [selected]="c === m.caja">{{ c }}</option>
+                          }
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        (click)="remove(m)"
+                        [disabled]="busy()"
+                        class="h-11 cursor-pointer rounded-[14px] border-[1.5px] border-line text-sm font-bold text-[#b91c1c] hover:bg-[#fde8e6] disabled:opacity-50"
+                      >
+                        {{ confirmRemove() ? '¿Seguro? Quitar del equipo' : 'Quitar del equipo' }}
+                      </button>
+                    </div>
+                  }
+                </li>
+              }
+              @for (inv of t.invites; track inv.id) {
+                <li class="flex items-center gap-3 border-t border-[#eef0ee] py-3">
+                  <span
+                    class="flex size-11 flex-none items-center justify-center rounded-full border-[1.5px] border-dashed border-[#c4c9c5] text-muted"
+                  >
+                    <svg
+                      class="size-[18px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 6h16v12H4zM4 7l8 6 8-6" />
+                    </svg>
+                  </span>
+                  <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span class="truncate text-[15px] font-bold">{{ inv.email }}</span>
+                    <span class="truncate text-[13px] text-muted"
+                      ><span class="lg:hidden">{{ inv.caja }} · </span>Invitado
+                      {{ when(inv.createdAt) }} · aún no entra</span
+                    >
+                  </span>
+                  <span class="hidden w-[110px] text-[13px] text-muted lg:block">{{
+                    inv.caja
+                  }}</span>
+                  <span
+                    class="flex-none rounded-full bg-[#fff4dc] px-2.5 py-1 text-xs font-bold text-[#8a5a00]"
+                    >Pendiente</span
+                  >
+                  <button
+                    type="button"
+                    (click)="dropInvite(inv.id)"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Cancelar la invitación a ' + inv.email"
+                    class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-soft hover:text-[#b91c1c]"
+                  >
+                    <svg
+                      class="size-[18px]"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 6L6 18M6 6l12 12" />
+                    </svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+
+          <section
+            aria-label="Qué puede hacer cada rol"
+            class="order-5 hidden flex-col gap-2.5 rounded-3xl bg-white p-5 ring-[1.5px] ring-[#eef0ee] lg:flex"
+          >
+            <h2 class="text-[19px] font-bold tracking-[-0.02em]">Qué puede hacer cada rol</h2>
+            <table class="w-full border-collapse text-sm">
+              <thead>
+                <tr class="text-left text-muted">
+                  <th scope="col" class="py-2 font-semibold"></th>
+                  <th scope="col" class="w-[110px] py-2 text-center font-bold">Cajero</th>
+                  <th scope="col" class="w-[130px] py-2 text-center font-bold">Administrador</th>
+                  <th scope="col" class="w-[90px] py-2 text-center font-bold">Dueño</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (
+                  row of [
+                    ['Cobrar y abrir la pantalla de su caja', 1, 1, 1],
+                    ['Ver sus propios cobros', 1, 1, 1],
+                    ['Ver todas las ventas del negocio', 0, 1, 1],
+                    ['Invitar personas y editar el negocio', 0, 1, 1],
+                    ['Cambiar la cuenta Pey o borrar el negocio', 0, 0, 1],
+                  ];
+                  track row[0]
+                ) {
+                  <tr class="border-t border-[#eef0ee]">
+                    <th scope="row" class="py-2.5 text-left font-semibold">{{ row[0] }}</th>
+                    @for (yes of row.slice(1); track $index) {
+                      <td
+                        class="text-center"
+                        [class]="yes ? 'font-extrabold text-forest' : 'text-muted'"
+                      >
+                        {{ yes ? 'Sí' : 'No' }}
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </section>
+        </div>
+
+        <div class="contents lg:flex lg:flex-col lg:gap-5">
+          <section
+            aria-label="ID del negocio"
+            class="order-1 flex flex-col gap-2 rounded-3xl bg-ink p-[18px] text-white lg:gap-2.5 lg:p-5"
+          >
+            <span class="text-xs font-semibold tracking-[0.1em] text-mute-dark uppercase"
+              >ID del negocio</span
+            >
+            <span class="flex items-center gap-2.5">
+              <span
+                class="flex-1 text-[28px] font-extrabold tracking-[0.08em] tabular-nums lg:text-[30px]"
+                >{{ t.business.code }}</span
+              >
+              <button
+                type="button"
+                (click)="copyCode()"
+                [attr.aria-label]="copied() ? 'ID copiado' : 'Copiar ID del negocio'"
+                class="flex h-11 min-w-11 flex-none cursor-pointer items-center justify-center rounded-xl bg-ink-3 px-2.5 text-xs font-bold text-white"
+              >
+                @if (copied()) {
+                  ¡Copiado!
+                } @else {
+                  <svg
+                    class="size-[18px]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="9" y="9" width="12" height="12" rx="2" />
+                    <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+                  </svg>
+                }
+              </button>
+            </span>
+            <span class="text-[13px] leading-[1.45] text-[#c9d0cc]"
+              >Quien entre a Cobra con Google y escriba este ID te manda una solicitud. Nadie entra
+              sin que la aceptes.</span
+            >
+          </section>
+
+          <button
+            type="button"
+            (click)="inviting.set(!inviting())"
+            [attr.aria-expanded]="inviting()"
+            class="order-2 flex h-[54px] cursor-pointer items-center justify-center gap-2 rounded-[18px] bg-mint text-base font-bold text-ink lg:hidden"
+          >
+            <svg
+              class="size-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM2 21a7 7 0 0 1 14 0M19 8v6M16 11h6" />
+            </svg>
+            Invitar con Google
+          </button>
+
+          <section
+            aria-label="Invitar a alguien"
+            class="order-2 flex-col gap-3.5 rounded-3xl bg-white p-5 ring-[1.5px] ring-[#eef0ee] lg:flex"
+            [class]="inviting() ? 'flex' : 'hidden'"
+          >
+            <h2 class="text-[19px] font-bold tracking-[-0.02em]">Invitar a alguien</h2>
+            <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-muted">
+              Correo de Google
+              <input
+                type="email"
+                autocomplete="off"
+                placeholder="nombre@gmail.com"
+                [value]="email()"
+                (input)="onEmail($event)"
+                (keydown.enter)="invite()"
+                class="h-12 rounded-[14px] border-[1.5px] border-line px-3.5 text-[15px] font-semibold text-ink outline-none focus:border-ink"
+              />
+            </label>
+            @if (t.role === 'owner') {
+              <div role="group" aria-label="Rol" class="flex flex-col gap-1.5">
+                <span class="text-[13px] font-semibold text-muted">Rol</span>
+                <span class="grid grid-cols-2 gap-1 rounded-[14px] bg-[#f4f6f5] p-1">
+                  @for (r of memberRoles; track r) {
+                    <button
+                      type="button"
+                      (click)="role.set(r)"
+                      [attr.aria-pressed]="role() === r"
+                      class="h-10 cursor-pointer rounded-[10px] text-sm font-bold"
+                      [class]="
+                        role() === r
+                          ? 'bg-white shadow-[0_1px_2px_rgba(11,13,12,0.12)]'
+                          : 'text-muted'
+                      "
+                    >
+                      {{ roleLabel[r] }}
+                    </button>
+                  }
+                </span>
+              </div>
+            }
+            <div role="group" aria-label="Caja" class="flex flex-col gap-1.5">
+              <span class="text-[13px] font-semibold text-muted">Caja</span>
+              <span class="flex flex-wrap gap-2">
+                @for (c of cajas(); track c) {
+                  <button
+                    type="button"
+                    (click)="pickCaja(c)"
+                    [attr.aria-pressed]="!addingCaja() && inviteCaja() === c"
+                    class="h-10 cursor-pointer rounded-full border-[1.5px] px-3.5 text-sm font-bold"
+                    [class]="
+                      !addingCaja() && inviteCaja() === c
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-line bg-white'
+                    "
+                  >
+                    {{ c }}
+                  </button>
+                }
+                @if (addingCaja()) {
+                  <input
+                    type="text"
+                    aria-label="Nombre de la caja nueva"
+                    [value]="newCaja()"
+                    (input)="onNewCaja($event)"
+                    class="h-10 w-32 rounded-full border-[1.5px] border-ink px-3.5 text-sm font-bold outline-none"
+                  />
+                } @else {
+                  <button
+                    type="button"
+                    (click)="startNewCaja()"
+                    class="h-10 cursor-pointer rounded-full border-[1.5px] border-dashed border-[#c4c9c5] px-3.5 text-sm font-bold text-muted"
+                  >
+                    + Nueva caja
+                  </button>
+                }
+              </span>
+            </div>
+            <button
+              type="button"
+              (click)="invite()"
+              [disabled]="!canInvite() || busy()"
+              class="h-[52px] cursor-pointer rounded-2xl bg-mint text-base font-bold text-ink transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {{ busy() ? 'Mandando…' : 'Mandar invitación' }}
+            </button>
+            <span class="text-xs leading-[1.45] text-muted"
+              >Avísale que entre a Cobra con ese mismo correo de Google: verá la invitación al
+              iniciar sesión.</span
+            >
+          </section>
+        </div>
+      </div>
+    } @else if (!error()) {
+      <p class="py-10 text-center text-sm text-muted">Cargando tu equipo…</p>
+    }
+  </div>
+</div>

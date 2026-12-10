@@ -1,0 +1,18 @@
+@import 'tailwindcss';
+
+@source not "../catalog-ui";
+@source not "../public";
+
+@theme {
+  --font-sans: 'Urbanist', ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #0b0d0c;
+  --color-ink-2: #1b1e1d;
+  --color-ink-3: #2a302d;
+  --color-mint: #5ef2b6;
+  --color-forest: #1f7a55;
+  --color-muted: #5c625f;
+  --color-mute-dark: #a9b0ac;
+  --color-line: #dcdfdb;
+  --color-soft: #f4f6f5;
+}

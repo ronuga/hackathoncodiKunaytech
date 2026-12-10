@@ -1,0 +1,19 @@
+# Dependencias y compilado
+/node_modules
+/dist
+/coverage
+
+# Secretos: nunca subir .env
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+*.log
+
+# Compilación incremental
+*.tsbuildinfo
+
+# Base de datos local (SQLite)
+/data

@@ -1,0 +1,27 @@
+html,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(11, 13, 12, 0.28) transparent;
+}
+
+@media print {
+  body.printing-qr {
+    background: #fff;
+  }
+  body.printing-qr * {
+    visibility: hidden;
+  }
+  body.printing-qr .qr-print,
+  body.printing-qr .qr-print * {
+    visibility: visible;
+  }
+  body.printing-qr .qr-print {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    padding: 24px;
+    background: #fff;
+    box-shadow: none;
+    border-radius: 0;
+  }
+}

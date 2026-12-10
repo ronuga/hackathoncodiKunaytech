@@ -1,0 +1,583 @@
+<div class="chat gap-4 px-5 pt-6 pb-6 lg:px-10">
+  <div class="no-print flex items-center gap-3">
+    <a
+      routerLink="/dashboard"
+      aria-label="Volver"
+      class="flex size-11 flex-none items-center justify-center rounded-full bg-soft"
+    >
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </a>
+    <span class="flex size-11 flex-none items-center justify-center rounded-full bg-ink">
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#5ef2b6"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+      </svg>
+    </span>
+    <div class="flex min-w-0 flex-col">
+      <h1 class="text-[24px] font-bold tracking-[-0.03em]">Pregúntale a Cobra</h1>
+      <span class="truncate text-sm text-muted"
+        >Tu guía para cobrar, vender y conocer a tus clientes</span
+      >
+    </div>
+    <div class="ml-auto flex flex-none gap-2">
+      @if (messages().length) {
+        <button
+          type="button"
+          (click)="startNew()"
+          class="h-10 cursor-pointer rounded-full px-3.5 text-sm font-bold shadow-[inset_0_0_0_1.5px_#e3e7e4]"
+        >
+          + Nueva
+        </button>
+      }
+      <button
+        type="button"
+        (click)="historyOpen.set(true)"
+        class="flex h-10 cursor-pointer items-center gap-2 rounded-full bg-ink px-3.5 text-sm font-bold text-white"
+        aria-label="Historial de conversaciones"
+      >
+        <svg
+          class="size-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" />
+        </svg>
+        <span class="hidden sm:inline">Historial</span>
+        @if (history().length) {
+          <span class="rounded-full bg-mint px-1.5 text-[11px] text-ink">{{
+            history().length
+          }}</span>
+        }
+      </button>
+    </div>
+  </div>
+
+  <div class="flex flex-1 flex-col gap-4" aria-live="polite">
+    @if (!messages().length) {
+      <section class="no-print flex flex-col gap-4 rounded-[28px] bg-ink p-6 text-white">
+        <div class="flex flex-col gap-1">
+          <span class="text-xs font-semibold tracking-[0.1em] text-mint uppercase"
+            >Hola{{ firstName() ? ', ' + firstName() : '' }}</span
+          >
+          <p class="text-xl leading-snug font-bold">
+            Pregúntame por tus ventas, clientes, pendientes, catálogos o promociones de cualquiera
+            de tus negocios.
+          </p>
+          <p class="text-sm text-mute-dark">
+            Escribe <strong class="text-mint">/</strong> para ver los comandos o
+            <strong class="text-mint">/comercio</strong> para elegir un negocio.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          @for (s of starters(); track s) {
+            <button
+              type="button"
+              (click)="send(s)"
+              class="cursor-pointer rounded-full bg-ink-3 px-3.5 py-2 text-left text-sm font-semibold hover:bg-[#2a302d]"
+            >
+              {{ s }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    @for (m of messages(); track m.id) {
+      @if (m.from === 'me') {
+        <div class="no-print flex justify-end">
+          <p class="max-w-[80%] rounded-[20px] rounded-br-md bg-ink px-4 py-2.5 text-sm text-white">
+            {{ m.text }}
+          </p>
+        </div>
+      } @else {
+        <div class="flex flex-col gap-3">
+          <p
+            class="max-w-[90%] self-start rounded-[20px] rounded-bl-md bg-white px-4 py-3 text-sm leading-relaxed ring-[1.5px] ring-[#eef0ee]"
+          >
+            {{ m.text }}
+          </p>
+
+          @if (m.reply; as r) {
+            @if (r.cards?.length) {
+              <div class="grid gap-2.5 sm:grid-cols-2">
+                @for (c of r.cards; track c.title) {
+                  <div
+                    class="flex flex-col gap-3 rounded-[22px] bg-white p-4 ring-[1.5px] ring-[#eef0ee]"
+                  >
+                    <div class="flex items-center gap-3">
+                      @if (c.image) {
+                        <img
+                          [src]="c.image"
+                          alt=""
+                          class="size-10 flex-none rounded-full object-cover"
+                        />
+                      } @else {
+                        <span
+                          class="flex size-10 flex-none items-center justify-center rounded-full bg-soft text-sm font-bold"
+                          >{{ c.title.slice(0, 1).toUpperCase() }}</span
+                        >
+                      }
+                      <span class="flex min-w-0 flex-1 flex-col">
+                        <span class="truncate text-sm font-bold">{{ c.title }}</span>
+                        @if (c.subtitle) {
+                          <span class="truncate text-xs text-muted">{{ c.subtitle }}</span>
+                        }
+                      </span>
+                      @if (c.value) {
+                        <span class="text-base font-bold tabular-nums">{{ c.value }}</span>
+                      }
+                    </div>
+                    @if (c.actions?.length) {
+                      <div class="no-print flex flex-wrap gap-1.5">
+                        @for (a of c.actions; track a) {
+                          <button
+                            type="button"
+                            (click)="send(a)"
+                            class="cursor-pointer rounded-full bg-soft px-3 py-1.5 text-xs font-bold hover:bg-[#eef7f1]"
+                          >
+                            {{ a }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            @if (r.table; as t) {
+              <div class="overflow-x-auto rounded-[22px] bg-white ring-[1.5px] ring-[#eef0ee]">
+                <table class="w-full text-left text-sm">
+                  <thead>
+                    <tr class="text-xs text-muted">
+                      @for (col of t.columns; track col) {
+                        <th class="px-4 py-2.5 font-semibold">{{ col }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of t.rows; track $index) {
+                      <tr class="border-t border-[#eef0ee]">
+                        @for (cell of row; track $index) {
+                          <td class="px-4 py-2.5" [class.font-bold]="$last">{{ cell }}</td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (r.report; as rep) {
+              <section
+                class="flex flex-col gap-4 rounded-[26px] bg-white p-5 ring-[1.5px] ring-[#eef0ee]"
+              >
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="flex flex-col">
+                    <span class="text-xs font-semibold tracking-[0.1em] text-muted uppercase"
+                      >{{ rep.businessName }} · {{ rep.rangeLabel }}</span
+                    >
+                    <h2 class="text-xl font-bold tracking-[-0.02em]">{{ rep.title }}</h2>
+                    <span class="text-xs text-muted">Generado {{ time(rep.generatedAt) }}</span>
+                  </div>
+                  <div class="no-print flex gap-2">
+                    <button
+                      type="button"
+                      (click)="download(rep)"
+                      class="h-9 cursor-pointer rounded-full bg-ink px-3.5 text-xs font-bold text-white"
+                    >
+                      Descargar CSV
+                    </button>
+                    <button
+                      type="button"
+                      (click)="print()"
+                      class="h-9 cursor-pointer rounded-full px-3.5 text-xs font-bold shadow-[inset_0_0_0_1.5px_#e3e7e4]"
+                    >
+                      Imprimir
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  @for (s of rep.stats; track s.label) {
+                    <div class="flex flex-col rounded-2xl bg-soft px-3.5 py-3">
+                      <span class="text-[11px] text-muted">{{ s.label }}</span>
+                      <span class="text-base font-bold tabular-nums">{{ s.value }}</span>
+                    </div>
+                  }
+                </div>
+
+                @if (rep.days.length > 1) {
+                  <div class="flex flex-col gap-1.5">
+                    <span class="text-xs font-bold tracking-[0.08em] text-muted uppercase"
+                      >Por día</span
+                    >
+                    <div class="flex items-end gap-1" style="height: 96px" aria-hidden="true">
+                      @for (d of rep.days; track $index) {
+                        <span
+                          class="flex-1 rounded-t-[4px]"
+                          [style.background]="d.cents ? '#0f1a14' : '#e3e7e4'"
+                          [style.height.px]="Math.max(4, (d.cents / maxDay(rep)) * 90)"
+                          [attr.title]="d.label"
+                        ></span>
+                      }
+                    </div>
+                    <div class="flex justify-between text-[10px] text-muted">
+                      <span>{{ rep.days[0].label }}</span>
+                      <span>{{ rep.days[rep.days.length - 1].label }}</span>
+                    </div>
+                  </div>
+                }
+
+                <div class="grid gap-4 md:grid-cols-2">
+                  @if (rep.byMethod.length) {
+                    <div class="flex flex-col">
+                      <span class="mb-1 text-xs font-bold tracking-[0.08em] text-muted uppercase"
+                        >Forma de cobro</span
+                      >
+                      @for (mm of rep.byMethod; track mm.label) {
+                        <div
+                          class="flex justify-between border-t border-[#eef0ee] py-2 text-sm first:border-t-0"
+                        >
+                          <span>{{ mm.label }} · {{ mm.count }}</span>
+                          <span class="font-bold tabular-nums">{{ mm.value }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if (rep.products.length) {
+                    <div class="flex flex-col">
+                      <span class="mb-1 text-xs font-bold tracking-[0.08em] text-muted uppercase"
+                        >Lo más vendido</span
+                      >
+                      @for (p of rep.products; track p.name) {
+                        <div
+                          class="flex justify-between border-t border-[#eef0ee] py-2 text-sm first:border-t-0"
+                        >
+                          <span class="min-w-0 truncate">{{ p.quantity }}× {{ p.name }}</span>
+                          <span class="font-bold tabular-nums">{{ p.total }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if (rep.customers.length) {
+                    <div class="flex flex-col">
+                      <span class="mb-1 text-xs font-bold tracking-[0.08em] text-muted uppercase"
+                        >Mejores clientes</span
+                      >
+                      @for (c of rep.customers; track c.name) {
+                        <div
+                          class="flex justify-between border-t border-[#eef0ee] py-2 text-sm first:border-t-0"
+                        >
+                          <span class="min-w-0 truncate">{{ c.name }} · {{ c.visits }}</span>
+                          <span class="font-bold tabular-nums">{{ c.total }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+
+                @if (rep.sales.length) {
+                  <div class="flex flex-col">
+                    <span class="mb-1 text-xs font-bold tracking-[0.08em] text-muted uppercase"
+                      >Últimos movimientos</span
+                    >
+                    @for (s of rep.sales; track $index) {
+                      <div
+                        class="flex items-center gap-3 border-t border-[#eef0ee] py-2 text-sm first:border-t-0"
+                      >
+                        <span class="w-24 flex-none text-xs text-muted">{{ time(s.at) }}</span>
+                        <span class="min-w-0 flex-1 truncate"
+                          >{{ s.concept }} · {{ s.method }}</span
+                        >
+                        <span class="text-xs text-muted">{{ s.status }}</span>
+                        <span class="w-24 text-right font-bold tabular-nums">{{ s.amount }}</span>
+                      </div>
+                    }
+                  </div>
+                }
+              </section>
+            }
+
+            @if (r.tutorial; as tut) {
+              <app-tutorial-card [tutorial]="tut" />
+            }
+
+            @if (r.library; as lib) {
+              <div class="grid gap-2.5 sm:grid-cols-2">
+                @for (group of lib; track group.category) {
+                  <div
+                    class="flex flex-col gap-1 rounded-[22px] bg-white p-4 ring-[1.5px] ring-[#eef0ee]"
+                  >
+                    <span
+                      class="mb-1 text-[11px] font-bold tracking-[0.1em] text-forest uppercase"
+                      >{{ group.category }}</span
+                    >
+                    @for (item of group.items; track item.id) {
+                      <button
+                        type="button"
+                        (click)="send('Cómo: ' + item.title)"
+                        class="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2 text-left text-sm hover:bg-soft"
+                      >
+                        <span class="font-semibold">{{ item.title }}</span>
+                        <span class="flex-none text-xs text-muted">{{ item.minutes }} min</span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            @if (r.links?.length || r.suggestions?.length) {
+              <div class="no-print flex flex-wrap gap-1.5">
+                @for (l of r.links; track l.path) {
+                  <a
+                    [routerLink]="linkPath(l.path)"
+                    [queryParams]="linkQuery(l.path)"
+                    class="flex h-9 items-center rounded-full bg-ink px-3.5 text-xs font-bold text-white"
+                    >{{ l.label }} →</a
+                  >
+                }
+                @for (s of r.suggestions; track s) {
+                  <button
+                    type="button"
+                    (click)="send(s)"
+                    class="h-9 cursor-pointer rounded-full bg-white px-3.5 text-xs font-bold ring-[1.5px] ring-[#eef0ee] hover:bg-soft"
+                  >
+                    {{ s }}
+                  </button>
+                }
+              </div>
+            }
+          }
+        </div>
+      }
+    }
+
+    @if (thinking()) {
+      <div
+        class="no-print flex items-center gap-1.5 self-start rounded-[20px] bg-white px-4 py-3 ring-[1.5px] ring-[#eef0ee]"
+      >
+        <span class="size-2 animate-pulse rounded-full bg-muted"></span>
+        <span
+          class="size-2 animate-pulse rounded-full bg-muted"
+          style="animation-delay: 150ms"
+        ></span>
+        <span
+          class="size-2 animate-pulse rounded-full bg-muted"
+          style="animation-delay: 300ms"
+        ></span>
+      </div>
+    }
+    <span #end></span>
+  </div>
+
+  <div class="composer no-print flex flex-col gap-2">
+    @if (menu(); as menu) {
+      <div
+        class="flex max-h-72 flex-col overflow-y-auto rounded-[22px] bg-white p-2 shadow-[0_12px_40px_rgba(11,13,12,0.14)] ring-[1.5px] ring-[#eef0ee]"
+        role="listbox"
+        aria-label="Sugerencias"
+      >
+        @if (menu.kind === 'commands') {
+          @for (c of menu.items; track c.command) {
+            <button
+              type="button"
+              role="option"
+              (click)="useCommand(c.command, c.needsBusiness)"
+              class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-soft"
+            >
+              <span class="font-mono text-sm font-bold">{{ c.command }}</span>
+              <span class="text-xs text-muted">{{ c.hint }}</span>
+            </button>
+          } @empty {
+            <span class="px-3 py-2 text-xs text-muted">Ese comando no exsiste. Prueba /ayuda.</span>
+          }
+        } @else {
+          <span
+            class="px-3 pt-1 pb-1.5 text-[11px] font-bold tracking-[0.08em] text-muted uppercase"
+            >Tus negocios</span
+          >
+          @for (b of menu.items; track b.id) {
+            <button
+              type="button"
+              role="option"
+              (click)="useBusiness(b, menu.kind === 'pick' ? menu.command : undefined)"
+              class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-soft"
+            >
+              @if (b.logoUrl) {
+                <img [src]="b.logoUrl" alt="" class="size-8 rounded-full object-cover" />
+              } @else {
+                <span
+                  class="flex size-8 items-center justify-center rounded-full bg-soft text-xs font-bold"
+                  >{{ b.name.slice(0, 1).toUpperCase() }}</span
+                >
+              }
+              <span class="text-sm font-bold">{{ b.name }}</span>
+            </button>
+          } @empty {
+            <span class="px-3 py-2 text-xs text-muted">No encontre ese negosio.</span>
+          }
+        }
+      </div>
+    }
+    @if (context(); as c) {
+      <span
+        class="flex items-center gap-2 self-start rounded-full bg-[#dcfbee] py-1 pr-1 pl-3 text-xs font-bold text-forest"
+      >
+        Hablando de {{ c.name }}
+        <button
+          type="button"
+          (click)="clearContext()"
+          aria-label="Dejar de hablar de este negocio"
+          class="flex size-6 cursor-pointer items-center justify-center rounded-full hover:bg-white"
+        >
+          ×
+        </button>
+      </span>
+    }
+    <form
+      class="flex items-end gap-2 rounded-[24px] bg-white p-2 pl-4 shadow-[0_8px_30px_rgba(11,13,12,0.08)] ring-[1.5px] ring-[#e3e7e4]"
+      (submit)="$event.preventDefault(); send()"
+    >
+      <textarea
+        #field
+        rows="1"
+        maxlength="500"
+        placeholder="Pregunta algo o escribe / para ver comandos"
+        aria-label="Tu pregunta"
+        [value]="draft()"
+        (input)="draft.set($any($event.target).value)"
+        (keydown)="onKey($event)"
+        class="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2.5 text-[15px] outline-none"
+      ></textarea>
+      <button
+        type="submit"
+        [disabled]="thinking() || !draft().trim()"
+        aria-label="Enviar"
+        class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full bg-ink text-mint disabled:opacity-40"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 19V5M5 12l7-7 7 7" />
+        </svg>
+      </button>
+    </form>
+  </div>
+</div>
+
+@if (historyOpen()) {
+  <div class="history-backdrop" (click)="historyOpen.set(false)"></div>
+  <aside class="history-panel" role="dialog" aria-modal="true" aria-label="Historial">
+    <div class="flex items-center justify-between gap-2 border-b border-[#eef0ee] px-5 py-4">
+      <span class="flex flex-col">
+        <span class="text-lg font-bold tracking-[-0.02em]">Historial</span>
+        <span class="text-xs text-muted">{{ history().length }} conversaciones guardadas</span>
+      </span>
+      <button
+        type="button"
+        (click)="historyOpen.set(false)"
+        aria-label="Cerrar historial"
+        class="flex size-10 cursor-pointer items-center justify-center rounded-full bg-soft text-lg"
+      >
+        ×
+      </button>
+    </div>
+    <div class="px-4 pt-3">
+      <button
+        type="button"
+        (click)="startNew()"
+        class="flex h-11 w-full cursor-pointer items-center justify-center rounded-[14px] bg-mint text-sm font-bold text-ink"
+      >
+        + Nueva conversación
+      </button>
+    </div>
+    <ul class="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+      @for (c of history(); track c.id) {
+        <li
+          class="flex items-center gap-2 rounded-2xl pr-1"
+          [class]="conversationId() === c.id ? 'bg-[#dcfbee]' : 'hover:bg-soft'"
+        >
+          <button
+            type="button"
+            (click)="open(c.id)"
+            class="flex min-w-0 flex-1 cursor-pointer flex-col px-3 py-2.5 text-left"
+          >
+            <span class="truncate text-sm font-bold">{{ c.title }}</span>
+            <span class="text-xs text-muted"
+              >{{ when(c.updatedAt) }} · {{ c.questions }}
+              {{ c.questions === 1 ? 'pregunta' : 'preguntas'
+              }}{{ opening() === c.id ? ' · abriendo…' : '' }}</span
+            >
+          </button>
+          <button
+            type="button"
+            (click)="remove(c)"
+            [attr.aria-label]="'Borrar ' + c.title"
+            class="flex size-9 flex-none cursor-pointer items-center justify-center rounded-full text-[#a8322a] hover:bg-[#fde8e6]"
+          >
+            <svg
+              class="size-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" />
+            </svg>
+          </button>
+        </li>
+      } @empty {
+        <li class="px-3 py-8 text-center text-sm text-muted">
+          Aún no tienes conversaciones. Lo que le preguntes a Cobra se guarda aquí.
+        </li>
+      }
+    </ul>
+    @if (history().length) {
+      <div class="border-t border-[#eef0ee] p-3">
+        <button
+          type="button"
+          (click)="removeAll()"
+          class="h-10 w-full cursor-pointer rounded-[12px] text-sm font-bold text-[#a8322a] hover:bg-[#fde8e6]"
+        >
+          Borrar todo el historial
+        </button>
+      </div>
+    }
+  </aside>
+}

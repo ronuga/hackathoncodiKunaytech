@@ -1,0 +1,670 @@
+<div
+  class="mx-auto flex max-w-xl flex-col gap-4 px-6 pt-12 pb-10 lg:max-w-none lg:gap-5 lg:px-10 lg:pt-6"
+>
+  <div class="flex items-center gap-3">
+    <button
+      type="button"
+      (click)="goBack()"
+      aria-label="Volver"
+      class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full bg-soft"
+    >
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </button>
+    <div class="flex min-w-0 flex-col gap-1 lg:flex-row lg:items-baseline lg:gap-3">
+      <h1
+        class="truncate text-[30px] font-bold tracking-[-0.035em] lg:text-[26px] lg:tracking-[-0.03em]"
+      >
+        {{ title() }}
+      </h1>
+      <span class="text-sm text-muted lg:hidden">Solo dinero que te pagan o te deben pagar.</span>
+    </div>
+  </div>
+
+  @if (error()) {
+    <p
+      role="alert"
+      class="rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+    >
+      {{ error() }}
+    </p>
+  }
+
+  <div
+    class="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(240px,320px)_minmax(0,1fr)_minmax(260px,320px)] lg:items-start lg:gap-5"
+  >
+    <div class="flex flex-col gap-4 lg:gap-3.5">
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="flex min-w-0 flex-col gap-1 rounded-[20px] bg-ink px-4 py-3.5 text-white">
+          <span class="text-xs font-semibold tracking-[0.08em] text-[#a9b0ac] uppercase"
+            >Cobrado</span
+          >
+          @if (totals()) {
+            <span class="truncate text-2xl font-bold tracking-[-0.03em] tabular-nums">{{
+              paidTotal()
+            }}</span>
+          } @else {
+            <span
+              aria-hidden="true"
+              class="my-1 h-6 w-28 animate-pulse rounded-md bg-white/20"
+            ></span>
+          }
+        </div>
+        <div class="flex min-w-0 flex-col gap-1 rounded-[20px] bg-[#f6f6f6] px-4 py-3.5">
+          <span class="text-xs font-semibold tracking-[0.08em] text-muted uppercase"
+            >Por cobrar</span
+          >
+          @if (totals()) {
+            <span class="truncate text-2xl font-bold tracking-[-0.03em] tabular-nums">{{
+              pendingTotal()
+            }}</span>
+          } @else {
+            <span
+              aria-hidden="true"
+              class="my-1 h-6 w-28 animate-pulse rounded-md bg-[#e9ecea]"
+            ></span>
+          }
+        </div>
+      </div>
+
+      @if (businesses().length) {
+        <div
+          role="group"
+          aria-label="Filtrar por perfil"
+          class="-mr-6 flex gap-2 overflow-x-auto pr-6 lg:mr-0 lg:flex-wrap lg:pr-0"
+        >
+          @for (chip of profileChips(); track chip.value) {
+            <button
+              type="button"
+              [attr.aria-pressed]="profile() === chip.value"
+              (click)="pickProfile(chip.value)"
+              class="h-10 flex-none cursor-pointer rounded-full border-[1.5px] px-4 text-sm font-bold whitespace-nowrap transition"
+              [class]="
+                profile() === chip.value
+                  ? 'border-ink bg-ink text-white'
+                  : 'border-line bg-white text-ink hover:bg-soft'
+              "
+            >
+              {{ chip.label }}
+            </button>
+          }
+        </div>
+      }
+
+      <div
+        role="group"
+        aria-label="Filtrar por estado"
+        class="grid grid-cols-4 gap-1 rounded-[14px] bg-[#f4f6f5] p-1"
+      >
+        @for (s of statuses; track s.value) {
+          <button
+            type="button"
+            [attr.aria-pressed]="status() === s.value"
+            (click)="pickStatus(s.value)"
+            class="h-9 cursor-pointer rounded-[10px] text-[13px] font-bold transition lg:h-11"
+            [class]="
+              status() === s.value
+                ? 'bg-white text-ink shadow-[0_1px_2px_rgba(11,13,12,0.12)]'
+                : 'bg-transparent text-muted'
+            "
+          >
+            {{ s.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <section
+      #listTop
+      aria-label="Cobros"
+      [attr.aria-busy]="loading() ? 'true' : null"
+      class="flex flex-col gap-3 lg:rounded-3xl lg:bg-white lg:px-5 lg:pt-2 lg:pb-3 lg:ring-[1.5px] lg:ring-[#eef0ee]"
+    >
+      @if (loading()) {
+        <div class="flex flex-col" aria-hidden="true">
+          @for (i of skeletonRows; track i) {
+            <div class="flex items-center gap-3 border-b border-[#eef0ee] py-3 last:border-b-0">
+              <span class="size-11 flex-none animate-pulse rounded-full bg-[#eef0ee]"></span>
+              <span class="flex min-w-0 flex-1 flex-col gap-2">
+                <span class="h-3.5 w-2/5 animate-pulse rounded-full bg-[#eef0ee]"></span>
+                <span class="h-3 w-3/5 animate-pulse rounded-full bg-[#f3f5f4]"></span>
+              </span>
+              <span class="flex flex-none flex-col items-end gap-2">
+                <span class="h-3.5 w-16 animate-pulse rounded-full bg-[#eef0ee]"></span>
+                <span class="h-4 w-14 animate-pulse rounded-full bg-[#f3f5f4]"></span>
+              </span>
+            </div>
+          }
+        </div>
+        <span class="sr-only" role="status">Cargando tus cobros…</span>
+      } @else if (rows().length) {
+        <ul class="flex flex-col">
+          @for (r of rows(); track r.charge.id) {
+            <li class="border-b border-[#eef0ee] last:border-b-0">
+              <a
+                [routerLink]="['/movimientos', r.charge.id]"
+                queryParamsHandling="preserve"
+                [attr.aria-current]="selectedId() === r.charge.id ? 'true' : null"
+                class="-mx-2 flex items-center gap-3 rounded-2xl px-2 py-3 transition hover:bg-soft lg:aria-[current=true]:bg-soft"
+              >
+                <app-profile-badge [business]="r.business" [size]="44" [round]="!r.business" />
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span class="truncate text-[15px] font-bold">{{ r.who }}</span>
+                    @if (r.charge.customerId) {
+                      <span
+                        class="flex-none rounded-full bg-soft px-2 py-0.5 text-[10px] font-bold tracking-[0.02em] text-muted"
+                        >{{ r.charge.customerId }}</span
+                      >
+                    }
+                    @if (r.catalog) {
+                      <span
+                        class="flex-none rounded-full bg-[#dcfbee] px-2 py-0.5 text-[10px] font-bold tracking-[0.02em] text-forest"
+                        >Catálogo</span
+                      >
+                    }
+                  </span>
+                  <span class="truncate text-[13px] text-muted">{{ r.sub }}</span>
+                </span>
+                <span class="flex flex-none flex-col items-end gap-1">
+                  <span
+                    class="text-[15px] font-bold tabular-nums"
+                    [class]="
+                      r.charge.status === 'expired' || r.charge.status === 'canceled'
+                        ? 'text-muted line-through'
+                        : 'text-ink'
+                    "
+                    >{{ money(r.charge.amount) }}</span
+                  >
+                  <span
+                    class="rounded-full px-2 py-[3px] text-[11px] font-bold"
+                    [class]="statusBadge[r.charge.status]"
+                    >{{ statusLabel[r.charge.status] }}</span
+                  >
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+
+        @if (rows().length) {
+          <nav
+            aria-label="Páginas de cobros"
+            class="flex flex-col gap-2.5 border-t border-[#eef0ee] pt-3"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                (click)="previousPage()"
+                [disabled]="page() === 0"
+                aria-label="Página anterior"
+                class="flex size-10 flex-none cursor-pointer items-center justify-center rounded-full ring-[1.5px] ring-[#eef0ee] transition hover:bg-soft disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <svg
+                  class="size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+              <span class="flex min-w-0 flex-col items-center text-center">
+                <span class="text-[13px] font-bold tabular-nums"
+                  >Página {{ page() + 1 }} de {{ pageCount() }}</span
+                >
+                <span class="text-[11px] text-muted tabular-nums">{{ range() }}</span>
+              </span>
+              <button
+                type="button"
+                (click)="nextPage()"
+                [disabled]="!nextCursor()"
+                aria-label="Página siguiente"
+                class="flex size-10 flex-none cursor-pointer items-center justify-center rounded-full ring-[1.5px] ring-[#eef0ee] transition hover:bg-soft disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                <svg
+                  class="size-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+            <div class="flex items-center justify-center gap-2">
+              <span class="text-[11px] font-semibold text-muted">Por página</span>
+              <div
+                role="group"
+                aria-label="Cobros por página"
+                class="flex gap-0.5 rounded-full bg-[#f4f6f5] p-0.5"
+              >
+                @for (size of pageSizes; track size) {
+                  <button
+                    type="button"
+                    (click)="pickLimit(size)"
+                    [attr.aria-pressed]="limit() === size"
+                    class="h-6 min-w-8 cursor-pointer rounded-full px-2 text-[11px] font-bold tabular-nums transition"
+                    [class]="
+                      limit() === size
+                        ? 'bg-white text-ink shadow-[0_1px_2px_rgba(11,13,12,0.12)]'
+                        : 'text-muted hover:text-ink'
+                    "
+                  >
+                    {{ size }}
+                  </button>
+                }
+              </div>
+            </div>
+          </nav>
+        }
+      } @else {
+        <p
+          class="rounded-[18px] border-[1.5px] border-dashed border-line p-4 text-center text-sm leading-[1.45] text-muted lg:my-3"
+        >
+          @if (status() || profile()) {
+            No hay cobros con estos filtros.
+          } @else {
+            Aún no tienes cobros. Los que generes en
+            <a routerLink="/cobrar" class="font-bold text-ink underline">Cobrar</a> aparecen aquí:
+            pagados, pendientes y vencidos.
+          }
+        </p>
+      }
+    </section>
+
+    @if (focus(); as f) {
+      <aside
+        aria-label="Cobro elegido"
+        class="hidden flex-col gap-2.5 rounded-3xl p-5 lg:sticky lg:top-6 lg:flex"
+        [class]="
+          f.charge.status === 'paid'
+            ? 'bg-mint'
+            : f.charge.status === 'pending'
+              ? 'bg-[#f4f6f5]'
+              : 'bg-[#fde8e8]'
+        "
+      >
+        @switch (f.charge.status) {
+          @case ('paid') {
+            <span
+              class="flex items-center gap-1.5 self-start rounded-full bg-ink px-3 py-[7px] text-[13px] font-bold text-mint"
+              ><svg
+                class="size-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12l5 5L20 7" /></svg
+              >Confirmado por Pey</span
+            >
+          }
+          @case ('pending') {
+            <span
+              class="flex items-center gap-1.5 self-start rounded-full bg-white px-3 py-[7px] text-[13px] font-bold text-ink"
+              ><span class="size-2 animate-pulse rounded-full bg-forest"></span>Esperando pago</span
+            >
+          }
+          @default {
+            <span
+              class="self-start rounded-full bg-white px-3 py-[7px] text-[13px] font-bold text-[#b91c1c]"
+              >{{ statusLabel[f.charge.status] }}</span
+            >
+          }
+        }
+        <span
+          class="text-[44px] leading-none font-bold tracking-[-0.04em] tabular-nums"
+          [class.line-through]="f.charge.status === 'expired' || f.charge.status === 'canceled'"
+          >{{ money(f.charge.amount) }}</span
+        >
+        <span class="truncate text-base font-bold">{{ f.who }}</span>
+        <dl
+          class="rounded-[18px] px-3.5 py-1 text-sm"
+          [class]="f.charge.status === 'pending' ? 'bg-white' : 'bg-white/75'"
+        >
+          <div class="flex justify-between gap-3 py-2.5">
+            <dt class="text-muted">Concepto</dt>
+            <dd class="min-w-0 text-right font-bold">
+              @if (f.catalog) {
+                <span
+                  class="mr-1.5 rounded-full bg-[#dcfbee] px-2 py-0.5 text-[10px] font-bold text-forest"
+                  >Catálogo</span
+                >
+              }
+              {{ f.charge.concept }}
+            </dd>
+          </div>
+          <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+            <dt class="text-muted">Forma</dt>
+            <dd class="text-right font-bold">{{ methodLabel[f.charge.method] }}</dd>
+          </div>
+          <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+            <dt class="text-muted">Perfil</dt>
+            <dd class="min-w-0 truncate text-right font-bold">{{ f.profileName }}</dd>
+          </div>
+          @if (f.charge.customerId) {
+            <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+              <dt class="text-muted">Cliente</dt>
+              <dd class="min-w-0 truncate text-right font-bold">{{ f.charge.customerId }}</dd>
+            </div>
+          }
+          @if (f.charge.numRef) {
+            <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+              <dt class="text-muted">Referencia</dt>
+              <dd class="text-right font-bold tabular-nums">{{ f.charge.numRef }}</dd>
+            </div>
+          }
+          <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+            <dt class="text-muted">{{ f.when.label }}</dt>
+            <dd class="text-right font-bold">{{ f.when.value }}</dd>
+          </div>
+        </dl>
+        <button
+          type="button"
+          (click)="openDetail(f.charge.id)"
+          class="flex h-[50px] cursor-pointer items-center justify-center rounded-2xl bg-ink text-[15px] font-bold text-white"
+        >
+          Ver detalle
+        </button>
+        @switch (f.charge.status) {
+          @case ('paid') {
+            <a
+              routerLink="/verificar"
+              class="flex h-11 items-center justify-center text-sm font-bold text-ink underline"
+              >¿Te enseñaron una captura?</a
+            >
+          }
+          @case ('pending') {
+            <button
+              type="button"
+              (click)="show(f.charge.id)"
+              class="flex h-11 cursor-pointer items-center justify-center text-sm font-bold text-ink underline"
+            >
+              Mostrar cobro
+            </button>
+          }
+          @default {
+            <button
+              type="button"
+              (click)="regenerate(f.charge.id)"
+              [disabled]="busy()"
+              class="flex h-11 cursor-pointer items-center justify-center text-sm font-bold text-ink underline disabled:opacity-50"
+            >
+              {{ busy() ? 'Generando…' : 'Volver a generar' }}
+            </button>
+          }
+        }
+      </aside>
+    } @else {
+      <aside
+        class="hidden rounded-3xl border-[1.5px] border-dashed border-line p-6 text-center text-sm leading-[1.45] text-muted lg:block"
+      >
+        Aquí verás el cobro que elijas: monto, forma de pago y su detalle.
+      </aside>
+    }
+
+    @if (selectedId(); as id) {
+      @if (expanded()) {
+        <div
+          class="fixed inset-0 z-40 hidden bg-ink/20 lg:block"
+          (click)="closeDetail()"
+          aria-hidden="true"
+        ></div>
+      }
+      <aside
+        aria-label="Detalle del cobro"
+        class="fixed inset-0 z-30 overflow-y-auto bg-white lg:left-auto lg:z-50 lg:w-[440px] lg:shadow-[-16px_0_48px_rgba(11,13,12,0.14)]"
+        [class]="expanded() ? '' : 'lg:hidden'"
+      >
+        <div
+          class="mx-auto flex min-h-full max-w-xl flex-col px-6 pt-12 pb-8 lg:min-h-0 lg:px-5 lg:pt-5 lg:pb-5"
+        >
+          <header class="flex items-center justify-between">
+            <button
+              type="button"
+              (click)="closeDetail()"
+              aria-label="Volver"
+              class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full bg-[#f4f6f5]"
+            >
+              <svg
+                class="size-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path class="lg:hidden" d="M15 18l-6-6 6-6" />
+                <path class="hidden lg:block" d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            </button>
+            <h2 class="text-[17px] font-bold">Detalle del cobro</h2>
+            <span class="w-11"></span>
+          </header>
+
+          @if (view(); as v) {
+            <div class="mt-[22px] flex flex-col items-center gap-2 text-center">
+              <span
+                class="rounded-full px-3 py-[5px] text-[13px] font-bold"
+                [class]="statusBadge[v.d.status]"
+                >{{ statusLabel[v.d.status] }}</span
+              >
+              <span
+                class="text-[52px] leading-none font-bold tracking-[-0.05em] tabular-nums lg:text-[44px]"
+                >{{ money(v.d.amount) }}</span
+              >
+              <span class="flex flex-wrap items-center gap-1.5 text-[15px] text-muted">
+                @if (v.catalog) {
+                  <span
+                    class="rounded-full bg-[#dcfbee] px-2 py-0.5 text-[10px] font-bold text-forest"
+                    >Catálogo</span
+                  >
+                }
+                {{ v.d.concept }}
+              </span>
+            </div>
+
+            <dl class="mt-5 rounded-[22px] bg-[#f6f6f6] px-[18px] py-1 text-sm">
+              @if (v.who) {
+                <div class="flex justify-between gap-3 border-b border-[#e4e8e6] py-3">
+                  <dt class="text-muted">Para</dt>
+                  <dd class="text-right font-bold">{{ v.who }}</dd>
+                </div>
+              }
+              <div class="flex justify-between gap-3 border-b border-[#e4e8e6] py-3">
+                <dt class="text-muted">Tipo</dt>
+                <dd class="text-right font-bold">{{ methodLabel[v.d.method] }}</dd>
+              </div>
+              <div class="flex justify-between gap-3 border-b border-[#e4e8e6] py-3">
+                <dt class="text-muted">Perfil</dt>
+                <dd class="min-w-0 truncate text-right font-bold">{{ v.profileName }}</dd>
+              </div>
+              @if (v.seller) {
+                <div class="flex justify-between gap-3 border-b border-[#e4e8e6] py-3">
+                  <dt class="text-muted">Cobró</dt>
+                  <dd class="min-w-0 truncate text-right font-bold">{{ v.seller }}</dd>
+                </div>
+              }
+              @if (v.d.customerId) {
+                <div class="flex justify-between gap-3 border-b border-[#e4e8e6] py-3">
+                  <dt class="text-muted">Cliente</dt>
+                  <dd class="min-w-0 truncate text-right font-bold tabular-nums">
+                    {{ v.d.customerId }}
+                  </dd>
+                </div>
+              }
+              @if (v.d.numRef) {
+                <div class="flex justify-between gap-3 border-b border-[#e4e8e6] py-3">
+                  <dt class="text-muted">Referencia</dt>
+                  <dd class="text-right font-bold tabular-nums">{{ v.d.numRef }}</dd>
+                </div>
+              }
+              <div
+                class="flex justify-between gap-3 py-3"
+                [class]="v.paid || v.expires ? 'border-b border-[#e4e8e6]' : ''"
+              >
+                <dt class="text-muted">Creado</dt>
+                <dd class="text-right font-bold">{{ v.created }}</dd>
+              </div>
+              @if (v.paid) {
+                <div class="flex justify-between gap-3 py-3">
+                  <dt class="text-muted">Pagado</dt>
+                  <dd class="text-right font-bold">{{ v.paid }}</dd>
+                </div>
+              } @else if (v.expires) {
+                <div class="flex justify-between gap-3 py-3">
+                  <dt class="text-muted">{{ v.expiresLabel }}</dt>
+                  <dd class="text-right font-bold">{{ v.expires }}</dd>
+                </div>
+              }
+            </dl>
+
+            <span
+              class="mx-1 mt-[18px] mb-2.5 text-xs font-semibold tracking-[0.1em] text-muted uppercase"
+              >Lo compartiste</span
+            >
+            @if (v.shared.length) {
+              <ul class="mx-1 flex flex-wrap gap-2">
+                @for (item of v.shared; track item) {
+                  <li
+                    class="rounded-full bg-[#dcfbee] px-3 py-1.5 text-[13px] font-bold text-forest"
+                  >
+                    {{ item }}
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="mx-1 text-sm text-muted">
+                No hay registro de que lo hayas mostrado o mandado.
+              </p>
+            }
+
+            <span
+              class="mx-1 mt-[18px] mb-2.5 text-xs font-semibold tracking-[0.1em] text-muted uppercase"
+              >Historial</span
+            >
+            <ol class="mx-1 flex flex-col gap-3 text-sm">
+              @for (item of v.history; track $index) {
+                <li class="flex items-center gap-3">
+                  <span class="size-3 flex-none rounded-full bg-ink"></span>
+                  <span class="min-w-0 flex-1 font-semibold">
+                    {{ item.text }}
+                    @if (item.link) {
+                      <a
+                        [routerLink]="['/movimientos', item.link]"
+                        queryParamsHandling="preserve"
+                        class="ml-1 font-bold whitespace-nowrap underline"
+                        >Ver nuevo</a
+                      >
+                    }
+                  </span>
+                  <span class="flex-none text-muted">{{ item.time }}</span>
+                </li>
+              }
+              @if (v.d.status === 'pending') {
+                <li class="flex items-center gap-3">
+                  <span
+                    class="size-3 flex-none animate-pulse rounded-full border-[2.5px] border-ink"
+                  ></span>
+                  <span class="flex-1 font-semibold text-muted">Esperando que pague</span>
+                </li>
+              }
+            </ol>
+
+            @if (detailError()) {
+              <p
+                role="alert"
+                class="mt-4 rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+              >
+                {{ detailError() }}
+              </p>
+            }
+
+            <div class="min-h-6 flex-1"></div>
+            @switch (v.d.status) {
+              @case ('pending') {
+                <div class="grid grid-cols-[1fr_1.4fr] gap-2.5">
+                  <button
+                    type="button"
+                    (click)="cancel(id)"
+                    [disabled]="busy()"
+                    class="flex h-14 cursor-pointer items-center justify-center rounded-[18px] border-[1.5px] border-line text-base font-bold text-[#b91c1c] transition hover:bg-[#fde8e6] disabled:opacity-50"
+                  >
+                    {{ confirmCancel() ? '¿Seguro? Cancelar' : 'Cancelar' }}
+                  </button>
+                  <button
+                    type="button"
+                    (click)="show(id)"
+                    class="flex h-14 cursor-pointer items-center justify-center rounded-[18px] bg-ink text-base font-bold text-white"
+                  >
+                    Mostrar cobro
+                  </button>
+                </div>
+              }
+              @case ('paid') {}
+              @default {
+                <button
+                  type="button"
+                  (click)="regenerate(id)"
+                  [disabled]="busy()"
+                  class="flex h-14 w-full cursor-pointer items-center justify-center rounded-[18px] bg-ink text-base font-bold text-white disabled:opacity-50"
+                >
+                  {{ busy() ? 'Generando…' : 'Volver a generar' }}
+                </button>
+              }
+            }
+          } @else if (detailError()) {
+            <p
+              role="alert"
+              class="mt-6 rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+            >
+              {{ detailError() }}
+            </p>
+          } @else {
+            <div class="mt-8 flex flex-col items-center gap-3" aria-hidden="true">
+              <span class="h-6 w-24 animate-pulse rounded-full bg-[#f3f5f4]"></span>
+              <span class="h-11 w-40 animate-pulse rounded-2xl bg-[#eef0ee]"></span>
+              <span class="h-3.5 w-32 animate-pulse rounded-full bg-[#f3f5f4]"></span>
+            </div>
+            <div
+              class="mt-6 flex flex-col gap-4 rounded-[22px] bg-[#f6f6f6] px-[18px] py-4"
+              aria-hidden="true"
+            >
+              @for (i of skeletonRows; track i) {
+                <div class="flex items-center justify-between gap-3">
+                  <span class="h-3 w-16 animate-pulse rounded-full bg-[#e9ecea]"></span>
+                  <span class="h-3 w-24 animate-pulse rounded-full bg-[#e9ecea]"></span>
+                </div>
+              }
+            </div>
+            <span class="sr-only" role="status">Cargando el detalle…</span>
+          }
+        </div>
+      </aside>
+    }
+  </div>
+</div>
