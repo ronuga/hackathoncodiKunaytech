@@ -1,0 +1,5 @@
+boto3>=1.40
+moto[dynamodb,kms,secretsmanager,ssm]>=5.2
+mypy>=1.18
+python-dotenv>=1.1
+ruff>=0.14

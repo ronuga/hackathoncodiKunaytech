@@ -13,8 +13,7 @@
     "start": "concurrently --kill-others-on-fail --names api,web --prefix-colors green,cyan \"npm:start:api\" \"npm:start:web\"",
     "start:web": "ng serve",
     "start:lan": "concurrently --kill-others-on-fail --names api,web --prefix-colors green,cyan \"npm:start:api\" \"ng serve --host 0.0.0.0\"",
-    "start:api": "npm --prefix api run start:dev",
-    "postinstall": "npm --prefix api install",
+    "start:api": "python api/local.py",
     "build": "ng build",
     "watch": "ng build --watch --configuration development"
   },

@@ -2,6 +2,13 @@ node_modules/
 dist/
 .angular/
 coverage/
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+cdk.out/
+cdk.context.json
+outputs.json
 *.tsbuildinfo
 
 .env
@@ -27,3 +34,4 @@ coverage/
 .claude/
 .DS_Store
 Thumbs.db
+LICENSE
