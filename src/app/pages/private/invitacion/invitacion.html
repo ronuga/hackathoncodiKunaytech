@@ -1,0 +1,116 @@
+<div
+  class="fixed inset-0 z-30 overflow-y-auto bg-white lg:static lg:z-auto lg:overflow-visible lg:bg-transparent lg:px-10 lg:py-10"
+>
+  <div
+    class="mx-auto flex min-h-full max-w-xl flex-col px-6 pt-12 pb-8 lg:min-h-0 lg:max-w-[520px] lg:rounded-[32px] lg:bg-white lg:p-8 lg:ring-[1.5px] lg:ring-[#eef0ee]"
+  >
+    @if (invitation(); as inv) {
+      <div class="mt-6 flex flex-col items-center gap-3.5 text-center lg:mt-0">
+        <app-profile-badge [business]="badge()" [size]="96" />
+        <span class="text-sm font-semibold tracking-[0.1em] text-forest uppercase"
+          >Te invitaron</span
+        >
+        <h1 class="text-[34px] leading-[1.1] font-bold tracking-[-0.035em]">
+          Cobra para {{ inv.business.name }}
+        </h1>
+        <span class="text-[15px] leading-[1.45] text-muted"
+          >{{ inv.invitedBy }} te agregó a su equipo. Entraste como {{ user()?.email }}.</span
+        >
+      </div>
+
+      <dl class="mt-6 rounded-[22px] bg-[#f6f6f6] px-[18px] py-1 text-sm">
+        <div class="flex justify-between gap-3 border-b border-[#e4e8e6] py-3">
+          <dt class="text-muted">Rol</dt>
+          <dd class="font-bold">{{ roleLabel[inv.role] }}</dd>
+        </div>
+        <div class="flex justify-between gap-3 py-3">
+          <dt class="text-muted">Caja</dt>
+          <dd class="font-bold">{{ inv.caja }}</dd>
+        </div>
+      </dl>
+
+      <span
+        class="mx-1 mt-[18px] mb-2.5 text-xs font-semibold tracking-[0.1em] text-muted uppercase"
+        >Como {{ inv.role === 'admin' ? 'administrador' : 'cajero' }} puedes</span
+      >
+      <ul class="mx-1 flex flex-col gap-2.5 text-[15px] font-semibold">
+        @for (
+          item of inv.role === 'admin'
+            ? [
+                'Cobrar con el QR y el logo de ' + inv.business.name,
+                'Ver todas las ventas del negocio',
+                'Invitar cajeros y editar el negocio',
+              ]
+            : [
+                'Cobrar con el QR y el logo de ' + inv.business.name,
+                'Abrir la pantalla del cliente de tu caja',
+                'Ver los cobros que tú hiciste',
+              ];
+          track item
+        ) {
+          <li class="flex items-center gap-3">
+            <span
+              class="flex size-[26px] flex-none items-center justify-center rounded-full bg-mint"
+            >
+              <svg
+                class="size-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#0b0d0c"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12l5 5L20 7" />
+              </svg>
+            </span>
+            {{ item }}
+          </li>
+        }
+      </ul>
+      <p class="mx-1 mt-3.5 text-[13px] leading-[1.45] text-muted">
+        El dinero llega a la cuenta del negocio, no a la tuya. No ves su cuenta ni su llave de Pey.
+      </p>
+
+      @if (error()) {
+        <p
+          role="alert"
+          class="mt-4 rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+        >
+          {{ error() }}
+        </p>
+      }
+
+      <div class="min-h-6 flex-1"></div>
+      <div class="grid grid-cols-[1fr_1.6fr] gap-2.5">
+        <button
+          type="button"
+          (click)="decline()"
+          [disabled]="busy()"
+          class="h-14 cursor-pointer rounded-[18px] border-[1.5px] border-line text-base font-bold disabled:opacity-50"
+        >
+          No, gracias
+        </button>
+        <button
+          type="button"
+          (click)="accept()"
+          [disabled]="busy()"
+          class="h-14 cursor-pointer rounded-[18px] bg-ink text-base font-bold text-white disabled:opacity-50"
+        >
+          {{ busy() ? 'Entrando…' : 'Aceptar y entrar' }}
+        </button>
+      </div>
+    } @else if (loaded()) {
+      <div class="my-auto flex flex-col items-center gap-3 py-16 text-center">
+        <h1 class="text-2xl font-bold tracking-[-0.03em]">Esta invitación ya no está</h1>
+        <p class="text-[15px] text-muted">
+          Puede que ya la aceptaste, la cancelaron o era para otro correo de Google.
+        </p>
+        <a routerLink="/dashboard" class="mt-2 text-sm font-bold underline">Ir al inicio</a>
+      </div>
+    } @else {
+      <p class="py-16 text-center text-sm text-muted">Cargando…</p>
+    }
+  </div>
+</div>

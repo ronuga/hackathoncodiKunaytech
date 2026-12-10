@@ -1,0 +1,148 @@
+@keyframes tap {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(94, 242, 182, 0.7);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 10px rgba(94, 242, 182, 0);
+  }
+}
+@keyframes finger {
+  0%,
+  100% {
+    transform: translate(14px, 18px) scale(1);
+    opacity: 0.85;
+  }
+  45% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  55% {
+    transform: translate(0, 0) scale(0.85);
+    opacity: 1;
+  }
+}
+@keyframes scanline {
+  0% {
+    top: 12%;
+  }
+  50% {
+    top: 82%;
+  }
+  100% {
+    top: 12%;
+  }
+}
+@keyframes slidein {
+  from {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.tap {
+  animation: tap 1.4s ease-in-out infinite;
+}
+.finger {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(11, 13, 12, 0.35);
+  border: 2px solid #fff;
+  animation: finger 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+.scanline {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  height: 3px;
+  border-radius: 3px;
+  background: #5ef2b6;
+  box-shadow: 0 0 12px #5ef2b6;
+  animation: scanline 2.2s ease-in-out infinite;
+}
+.slidein {
+  animation: slidein 0.6s 0.4s both cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.scene {
+  animation: rise 0.45s both ease-out;
+}
+.fill {
+  animation: fill linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tap,
+  .finger,
+  .scanline,
+  .slidein,
+  .scene,
+  .fill {
+    animation: none;
+  }
+  .fill {
+    width: 100%;
+  }
+}
+.ctl {
+  display: flex;
+  height: 44px;
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: #f4f6f5;
+  color: #0b0d0c;
+  cursor: pointer;
+}
+.ctl:hover {
+  background: #eceeed;
+}
+.ctl:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.mini {
+  display: flex;
+  height: 36px;
+  min-width: 36px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #fff;
+  color: #0b0d0c;
+  cursor: pointer;
+}
+.mini:hover {
+  background: #f4f6f5;
+}
+.mini:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

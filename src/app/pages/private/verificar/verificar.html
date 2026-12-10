@@ -1,0 +1,250 @@
+<div
+  class="fixed inset-0 z-30 overflow-y-auto bg-white lg:static lg:z-auto lg:overflow-visible lg:bg-transparent lg:px-10 lg:py-8"
+>
+  <div
+    class="mx-auto flex min-h-full max-w-xl flex-col px-6 pt-12 pb-8 lg:min-h-0 lg:max-w-[560px] lg:rounded-[32px] lg:bg-white lg:p-8 lg:ring-[1.5px] lg:ring-[#eef0ee]"
+  >
+    <header class="flex items-center justify-between">
+      <a
+        [routerLink]="back()"
+        aria-label="Volver"
+        class="flex size-11 items-center justify-center rounded-full bg-[#f4f6f5]"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </a>
+      <h1 class="text-[17px] font-bold">¿Sí me pagó?</h1>
+      <span class="w-11"></span>
+    </header>
+
+    @if (result(); as r) {
+      @if (match(); as m) {
+        <section
+          aria-live="polite"
+          class="mt-6 flex flex-col gap-4 rounded-[28px] bg-mint p-5 text-ink"
+        >
+          <span
+            class="flex items-center gap-1.5 self-start rounded-full bg-ink px-3 py-[7px] text-[13px] font-bold text-mint"
+          >
+            <svg
+              class="size-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12l5 5L20 7" />
+            </svg>
+            Confirmado por Pey
+          </span>
+          <span class="text-[44px] leading-none font-bold tracking-[-0.045em]">Sí llegó</span>
+          <span class="text-[15px] leading-snug font-semibold text-[#1a3d2f]"
+            >«Sí llegó, {{ money(m.amount) }}». Puedes entregar el pedido.</span
+          >
+          <dl class="rounded-[18px] bg-white/75 px-3.5 py-1 text-sm">
+            <div class="flex justify-between gap-3 py-2.5">
+              <dt class="text-muted">Monto</dt>
+              <dd class="font-bold tabular-nums">{{ money(m.amount) }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+              <dt class="text-muted">Pey lo confirmó</dt>
+              <dd class="font-bold">{{ when(m.paidAt!) }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+              <dt class="text-muted">Concepto</dt>
+              <dd class="min-w-0 truncate text-right font-bold">{{ m.concept }}</dd>
+            </div>
+            <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+              <dt class="text-muted">Forma</dt>
+              <dd class="font-bold">{{ methodLabel[m.method] }}</dd>
+            </div>
+            @if (m.seller || m.caja) {
+              <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+                <dt class="text-muted">Cobró</dt>
+                <dd class="min-w-0 truncate text-right font-bold">
+                  {{ m.seller ?? '' }}{{ m.seller && m.caja ? ' · ' : '' }}{{ m.caja ?? '' }}
+                </dd>
+              </div>
+            }
+            @if (m.numRef) {
+              <div class="flex justify-between gap-3 border-t border-[#eef0ee] py-2.5">
+                <dt class="text-muted">Referencia</dt>
+                <dd class="font-bold tabular-nums">{{ m.numRef }}</dd>
+              </div>
+            }
+          </dl>
+          @if (r.paid.length > 1) {
+            <span class="text-[13px] font-semibold text-[#1a3d2f]"
+              >Hay {{ r.paid.length }} pagos de {{ money(checked()) }} en ese horario. Revisa la
+              hora de la captura.</span
+            >
+          }
+          <a
+            [routerLink]="['/movimientos', m.id]"
+            class="flex h-12 items-center justify-center rounded-2xl bg-ink text-[15px] font-bold text-white"
+            >Ver el pago en Movimientos</a
+          >
+        </section>
+      } @else {
+        <section
+          aria-live="polite"
+          class="mt-6 flex flex-col gap-4 rounded-[28px] bg-[#fde8e8] p-5 text-ink"
+        >
+          <span
+            class="flex items-center gap-1.5 self-start rounded-full bg-white px-3 py-[7px] text-[13px] font-bold text-[#b91c1c]"
+          >
+            <svg
+              class="size-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="3"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+            Pey no lo ha confirmado
+          </span>
+          <span class="text-[34px] leading-[1.05] font-bold tracking-[-0.04em]"
+            >No encontramos este pago</span
+          >
+          <span class="text-[15px] leading-snug text-[#5c2a2a]">
+            No hay un pago de {{ money(checked()) }}
+            {{ at() ? 'cerca de las ' + at() : 'en las últimas 24 horas' }}. Puede ser una captura
+            vieja o editada, o un pago que todavía no se confirma. No entregues el pedido hasta que
+            tu celular diga «Recibiste».
+          </span>
+          @for (p of r.pending.slice(0, 3); track p.id) {
+            <a
+              [routerLink]="['/movimientos', p.id]"
+              class="flex items-center gap-3 rounded-[18px] bg-white/80 px-3.5 py-3"
+            >
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="text-sm font-bold"
+                  >Hay un cobro de {{ money(p.amount) }} esperando pago</span
+                >
+                <span class="truncate text-xs text-muted"
+                  >{{ p.concept }} · {{ methodLabel[p.method] }} · {{ when(p.createdAt) }}</span
+                >
+              </span>
+              <span class="flex-none rounded-full bg-[#f4f6f5] px-2 py-[3px] text-[11px] font-bold"
+                >Pendiente</span
+              >
+            </a>
+          }
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              (click)="check()"
+              [disabled]="busy()"
+              class="h-12 cursor-pointer rounded-2xl border-[1.5px] border-[#f2b8b8] bg-white text-sm font-bold disabled:opacity-50"
+            >
+              {{ busy() ? 'Revisando…' : 'Volver a revisar' }}
+            </button>
+            <a
+              routerLink="/cobrar"
+              class="flex h-12 items-center justify-center rounded-2xl bg-ink text-sm font-bold text-white"
+              >Cobrarle con QR</a
+            >
+          </div>
+        </section>
+      }
+      <button
+        type="button"
+        (click)="reset()"
+        class="mt-4 h-11 cursor-pointer text-sm font-bold text-muted underline"
+      >
+        Revisar otro pago
+      </button>
+    } @else {
+      <div class="mt-6 flex flex-col gap-2">
+        <h2 class="text-[28px] leading-tight font-bold tracking-[-0.035em]">
+          ¿Te enseñaron una captura?
+        </h2>
+        <p class="text-[15px] leading-[1.45] text-muted">
+          Revisamos en los pagos que Pey ya confirmó
+          @if (business(); as b) {
+            para <span class="font-bold text-ink">{{ b.name }}</span>
+          }
+          . Si no aparece aquí, todavía no ha llegado.
+        </p>
+      </div>
+
+      <form (submit)="$event.preventDefault(); check()" class="mt-6 flex flex-col gap-4">
+        <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-muted">
+          Monto de la captura
+          <span
+            class="flex h-[72px] items-center gap-1 rounded-[20px] border-[1.5px] border-line px-4 focus-within:border-ink"
+          >
+            <span class="text-[28px] font-semibold text-muted">$</span>
+            <input
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0"
+              [value]="amount()"
+              (input)="onAmount($event)"
+              class="min-w-0 flex-1 bg-transparent text-[40px] font-bold tracking-[-0.04em] text-ink tabular-nums outline-none"
+            />
+          </span>
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-muted">
+            Hora (opcional)
+            <input
+              type="time"
+              [value]="at()"
+              (input)="onAt($event)"
+              class="h-12 rounded-[14px] border-[1.5px] border-line px-3 text-[15px] font-semibold text-ink outline-none focus:border-ink"
+            />
+          </label>
+          <label class="flex flex-col gap-1.5 text-[13px] font-semibold text-muted">
+            Referencia (opcional)
+            <input
+              type="text"
+              inputmode="numeric"
+              placeholder="Hasta 7 dígitos"
+              [value]="ref()"
+              (input)="onRef($event)"
+              class="h-12 rounded-[14px] border-[1.5px] border-line px-3 text-[15px] font-semibold text-ink outline-none focus:border-ink"
+            />
+          </label>
+        </div>
+
+        @if (error()) {
+          <p
+            role="alert"
+            class="rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+          >
+            {{ error() }}
+          </p>
+        }
+
+        <button
+          type="submit"
+          [disabled]="!canCheck()"
+          class="mt-2 h-14 cursor-pointer rounded-[18px] bg-mint text-[17px] font-bold text-ink transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {{ busy() ? 'Revisando con Pey…' : 'Revisar pago' }}
+        </button>
+        <p class="text-center text-xs leading-[1.45] text-muted">
+          Sin hora buscamos en las últimas 24 horas; con hora, 15 minutos antes y después.
+        </p>
+      </form>
+    }
+  </div>
+</div>

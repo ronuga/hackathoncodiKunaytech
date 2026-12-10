@@ -1,0 +1,368 @@
+<div class="mx-auto flex max-w-[1060px] flex-col gap-5 px-6 pt-8 pb-10 lg:mx-0 lg:px-10 lg:pt-6">
+  <div class="flex min-w-0 items-center gap-3">
+    <a
+      [routerLink]="fixedId ? ['/negocios', fixedId, 'inicio'] : '/dashboard'"
+      aria-label="Volver"
+      class="flex size-11 flex-none items-center justify-center rounded-full bg-soft"
+    >
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </a>
+    <div class="flex min-w-0 flex-col">
+      <h1 class="text-[26px] font-bold tracking-[-0.03em]">Clientes</h1>
+      @if (fixedId) {
+        @if (business(); as b) {
+          <span class="truncate text-sm text-muted"
+            >{{ b.name }} · quién te compra y cada cuánto</span
+          >
+        }
+      } @else {
+        <span class="truncate text-sm text-muted">Todos tus negocios, cada uno por separado</span>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p
+      role="alert"
+      class="rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+    >
+      {{ error() }}
+    </p>
+  }
+
+  @if (loading()) {
+    <div class="h-80 animate-pulse rounded-3xl bg-white ring-[1.5px] ring-[#eef0ee]"></div>
+  } @else if (!groups().length) {
+    @if (!error()) {
+      <section
+        class="flex flex-col items-center gap-3 rounded-3xl bg-white p-8 text-center ring-[1.5px] ring-[#eef0ee]"
+      >
+        <h2 class="text-xl font-bold">Aún no tienes un negocio</h2>
+        <p class="max-w-sm text-sm text-muted">
+          Tus clientes se ven por negocio. Crea uno en Perfiles o pide que te hagan administrador.
+        </p>
+        <a
+          routerLink="/perfiles"
+          class="mt-1 flex h-11 items-center rounded-xl bg-ink px-4 text-sm font-bold text-white"
+          >Ir a Perfiles</a
+        >
+      </section>
+    }
+  } @else {
+    @if (!fixedId) {
+      <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Negocio">
+        <button
+          type="button"
+          [attr.aria-pressed]="selected() === null"
+          (click)="choose(null)"
+          class="h-10 flex-none cursor-pointer rounded-full px-4 text-sm font-bold whitespace-nowrap"
+          [class]="
+            selected() === null ? 'bg-ink text-white' : 'bg-white ring-[1.5px] ring-[#eef0ee]'
+          "
+        >
+          Todos · {{ overall().customers }}
+        </button>
+        @for (g of groups(); track g.businessId) {
+          <button
+            type="button"
+            [attr.aria-pressed]="selected() === g.businessId"
+            (click)="choose(g.businessId)"
+            class="flex h-10 flex-none cursor-pointer items-center gap-2 rounded-full pr-4 pl-1.5 text-sm font-bold whitespace-nowrap"
+            [class]="
+              selected() === g.businessId
+                ? 'bg-ink text-white'
+                : 'bg-white ring-[1.5px] ring-[#eef0ee]'
+            "
+          >
+            <ng-container
+              [ngTemplateOutlet]="logo"
+              [ngTemplateOutletContext]="{ $implicit: g, size: 28 }"
+            />
+            {{ g.name }} · {{ g.summary.count }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (!fixedId && selected() === null) {
+      <section class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <div class="flex flex-col gap-1 rounded-[24px] bg-ink p-5 text-white">
+          <span class="text-xs font-semibold tracking-[0.1em] text-mint uppercase">Clientes</span>
+          <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums">{{
+            overall().customers
+          }}</span>
+          <span class="text-xs text-mute-dark"
+            >En {{ groups().length }} {{ groups().length === 1 ? 'negocio' : 'negocios' }}</span
+          >
+        </div>
+        <div class="flex flex-col gap-1 rounded-[24px] bg-white p-5 ring-[1.5px] ring-[#eef0ee]">
+          <span class="text-xs font-bold tracking-[0.08em] text-muted uppercase"
+            >Te han comprado</span
+          >
+          <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums">{{
+            money(overall().spentCents)
+          }}</span>
+          <span class="text-xs text-muted">Pagos CoDi confirmados</span>
+        </div>
+        <div
+          class="col-span-2 flex flex-col gap-1 rounded-[24px] bg-white p-5 ring-[1.5px] ring-[#eef0ee] lg:col-span-1"
+        >
+          <span class="text-xs font-bold tracking-[0.08em] text-muted uppercase"
+            >No han vuelto</span
+          >
+          <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums">{{
+            overall().sleeping
+          }}</span>
+          <span class="text-xs text-muted">Más de 30 días sin pagarte</span>
+        </div>
+      </section>
+
+      @for (g of groups(); track g.businessId) {
+        <section
+          class="flex flex-col gap-3 rounded-[28px] bg-white p-5 ring-[1.5px] ring-[#eef0ee] lg:p-6"
+        >
+          <div class="flex items-center gap-3">
+            <ng-container
+              [ngTemplateOutlet]="logo"
+              [ngTemplateOutletContext]="{ $implicit: g, size: 44 }"
+            />
+            <span class="flex min-w-0 flex-1 flex-col">
+              <span class="truncate text-[19px] font-bold tracking-[-0.02em]">{{ g.name }}</span>
+              <span class="text-xs text-muted"
+                >{{ g.summary.count }} {{ g.summary.count === 1 ? 'cliente' : 'clientes' }} ·
+                {{ money(spentOf(g)) }} · ticket {{ money(g.summary.averageCents)
+                }}{{
+                  g.summary.count
+                    ? ' · regresa el ' +
+                      Math.round((g.summary.returning / g.summary.count) * 100) +
+                      '%'
+                    : ''
+                }}</span
+              >
+            </span>
+            @if (g.customers.length) {
+              <button
+                type="button"
+                (click)="choose(g.businessId)"
+                class="h-9 flex-none cursor-pointer rounded-full px-3 text-xs font-bold shadow-[inset_0_0_0_1.5px_#e3e7e4]"
+              >
+                Ver todos
+              </button>
+            }
+          </div>
+          @if (g.customers.length) {
+            <ul class="flex flex-col">
+              @for (c of g.customers.slice(0, 5); track c.id) {
+                <ng-container
+                  [ngTemplateOutlet]="row"
+                  [ngTemplateOutletContext]="{
+                    $implicit: c,
+                    rank: $index + 1,
+                    max: g.customers[0].spentCents,
+                  }"
+                />
+              }
+            </ul>
+          } @else {
+            <p class="rounded-2xl bg-soft px-4 py-3 text-sm text-muted">
+              Aún nadie le ha pagado con CoDi a este negocio.
+            </p>
+          }
+        </section>
+      }
+    } @else if (data(); as d) {
+      @if (!d.customers.length) {
+        <section
+          class="flex flex-col items-center gap-3 rounded-3xl bg-white p-8 text-center ring-[1.5px] ring-[#eef0ee]"
+        >
+          <h2 class="text-xl font-bold">Aún no tienes clientes</h2>
+          <p class="max-w-md text-sm text-muted">
+            Cada vez que alguien te paga con CoDi lo reconocemos por su cuenta (sin guardar sus
+            datos) y aparece aquí con cuántas veces ha venido y cuánto ha gastado.
+          </p>
+          <a
+            routerLink="/cobrar"
+            class="mt-1 flex h-11 items-center rounded-xl bg-ink px-4 text-sm font-bold text-white"
+            >Hacer un cobro</a
+          >
+        </section>
+      } @else {
+        <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div class="flex flex-col gap-1 rounded-[24px] bg-ink p-5 text-white">
+            <span class="text-xs font-semibold tracking-[0.1em] text-mint uppercase">Clientes</span>
+            <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums">{{
+              d.summary.count
+            }}</span>
+            <span class="text-xs text-mute-dark"
+              >{{ d.summary.newThisMonth }} nuevos en 30 días</span
+            >
+          </div>
+          <div class="flex flex-col gap-1 rounded-[24px] bg-white p-5 ring-[1.5px] ring-[#eef0ee]">
+            <span class="text-xs font-bold tracking-[0.08em] text-muted uppercase">Regresan</span>
+            <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums"
+              >{{
+                d.summary.count ? Math.round((d.summary.returning / d.summary.count) * 100) : 0
+              }}%</span
+            >
+            <span class="text-xs text-muted"
+              >{{ d.summary.returning }} han venido más de una vez</span
+            >
+          </div>
+          <div class="flex flex-col gap-1 rounded-[24px] bg-white p-5 ring-[1.5px] ring-[#eef0ee]">
+            <span class="text-xs font-bold tracking-[0.08em] text-muted uppercase"
+              >Ticket promedio</span
+            >
+            <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums">{{
+              money(d.summary.averageCents)
+            }}</span>
+            <span class="text-xs text-muted">Por visita pagada con CoDi</span>
+          </div>
+          <div class="flex flex-col gap-1 rounded-[24px] bg-white p-5 ring-[1.5px] ring-[#eef0ee]">
+            <span class="text-xs font-bold tracking-[0.08em] text-muted uppercase"
+              >Tus mejores</span
+            >
+            <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums"
+              >{{ d.summary.topShare }}%</span
+            >
+            <span class="text-xs text-muted"
+              >de tus ventas viene de {{ d.summary.topCount }}
+              {{ d.summary.topCount === 1 ? 'cliente' : 'clientes' }}</span
+            >
+          </div>
+        </section>
+
+        <section
+          class="flex flex-col gap-3 rounded-[28px] bg-white p-5 ring-[1.5px] ring-[#eef0ee] lg:p-6"
+        >
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              placeholder="Buscar por nombre, ID o banco"
+              aria-label="Buscar cliente"
+              [value]="query()"
+              (input)="query.set($any($event.target).value)"
+              class="h-11 min-w-0 flex-1 rounded-xl border border-[#d3d8d5] px-3.5 text-sm outline-none focus:border-ink"
+            />
+            <select
+              aria-label="Ordenar"
+              [value]="sort()"
+              (change)="setSort($any($event.target).value)"
+              class="h-11 rounded-xl border border-[#d3d8d5] bg-white px-3 text-sm font-semibold"
+            >
+              <option value="gasto">Más gasto</option>
+              <option value="visitas">Más visitas</option>
+              <option value="recientes">Más recientes</option>
+            </select>
+          </div>
+          <div
+            class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
+            role="group"
+            aria-label="Filtrar"
+          >
+            @for (f of filters(); track f.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="filter() === f.id"
+                (click)="filter.set(f.id)"
+                class="h-9 flex-none cursor-pointer rounded-full px-3.5 text-xs font-bold whitespace-nowrap"
+                [class]="filter() === f.id ? 'bg-ink text-white' : 'bg-soft'"
+              >
+                {{ f.label }} · {{ f.count }}
+              </button>
+            }
+          </div>
+          @if (filter() === 'dormido' && shown().length) {
+            <p class="rounded-2xl bg-[#fff4d6] px-4 py-3 text-sm text-[#6b4a00]">
+              No han pagado en más de {{ d.summary.sleepDays }} días. Una promo de premio en
+              <a routerLink="/promociones" class="font-bold underline">Promociones</a> los invita a
+              volver.
+            </p>
+          }
+
+          <ul class="flex flex-col">
+            @for (c of shown(); track c.id) {
+              <ng-container
+                [ngTemplateOutlet]="row"
+                [ngTemplateOutletContext]="{ $implicit: c, rank: rank(c.id), max: maxSpent() }"
+              />
+            } @empty {
+              <li class="py-6 text-center text-sm text-muted">Nadie coincide con ese filtro.</li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+</div>
+
+<ng-template #logo let-g let-size="size">
+  @if (g.logoUrl) {
+    <img
+      [src]="g.logoUrl"
+      alt=""
+      class="flex-none rounded-full bg-soft object-cover"
+      [style.width.px]="size"
+      [style.height.px]="size"
+    />
+  } @else {
+    <span
+      class="flex flex-none items-center justify-center rounded-full bg-soft text-xs font-bold text-ink"
+      [style.width.px]="size"
+      [style.height.px]="size"
+      >{{ g.name.slice(0, 1).toUpperCase() }}</span
+    >
+  }
+</ng-template>
+
+<ng-template #row let-c let-place="rank" let-max="max">
+  <li class="flex items-center gap-3 border-t border-[#eef0ee] py-3 first:border-t-0">
+    <span class="w-7 flex-none text-center text-sm font-bold text-muted tabular-nums">{{
+      place
+    }}</span>
+    <span
+      class="flex size-10 flex-none items-center justify-center rounded-full text-xs font-bold"
+      [class]="place <= 3 ? 'bg-ink text-mint' : 'bg-soft'"
+      >{{ initials(c) }}</span
+    >
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span class="flex flex-wrap items-center gap-1.5">
+        <span class="truncate text-sm font-bold">{{ c.name || c.id }}</span>
+        <span class="rounded-full px-2 py-0.5 text-[10px] font-bold" [class]="segment(c).tone">{{
+          segment(c).label
+        }}</span>
+      </span>
+      <span class="truncate text-xs text-muted"
+        >{{ c.name ? c.id + ' · ' : '' }}{{ c.bank ? c.bank + ' · ' : '' }}{{ c.visits }}
+        {{ c.visits === 1 ? 'visita' : 'visitas'
+        }}{{
+          c.everyDays ? ' · cada ' + c.everyDays + (c.everyDays === 1 ? ' día' : ' días') : ''
+        }}
+        · {{ ago(c.lastAt) }}</span
+      >
+      <span
+        class="mt-1 h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-soft"
+        aria-hidden="true"
+      >
+        <span
+          class="block h-full rounded-full bg-forest"
+          [style.width.%]="(c.spentCents / max) * 100"
+        ></span>
+      </span>
+    </span>
+    <span class="flex flex-none flex-col items-end">
+      <span class="text-sm font-bold tabular-nums">{{ money(c.spentCents) }}</span>
+      <span class="text-[11px] text-muted tabular-nums">{{ money(c.averageCents) }} c/u</span>
+    </span>
+  </li>
+</ng-template>

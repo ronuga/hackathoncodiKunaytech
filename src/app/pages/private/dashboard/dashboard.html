@@ -1,0 +1,460 @@
+@for (inv of invitations(); track inv.id) {
+  <div class="mx-auto max-w-xl px-6 pt-6 lg:max-w-none lg:px-10">
+    <a
+      [routerLink]="['/invitacion', inv.id]"
+      class="flex items-center gap-3 rounded-[22px] bg-[#dcfbee] p-3.5 lg:px-5"
+    >
+      <span
+        class="flex size-11 flex-none items-center justify-center rounded-2xl bg-white text-forest"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 6h16v12H4zM4 7l8 6 8-6" />
+        </svg>
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="truncate text-[15px] font-bold"
+          >{{ inv.invitedBy }} te invitó al equipo de {{ inv.business.name }}</span
+        >
+        <span class="truncate text-[13px] text-[#1a3d2f]"
+          >{{ inv.caja }} · toca para responder</span
+        >
+      </span>
+      <span
+        class="flex h-10 flex-none items-center rounded-xl bg-ink px-3.5 text-sm font-bold text-white"
+        >Ver</span
+      >
+    </a>
+  </div>
+}
+
+<div
+  class="mx-auto flex max-w-xl flex-col gap-[22px] px-6 pt-12 lg:max-w-none lg:gap-5 lg:px-10 lg:pt-6"
+>
+  <header class="flex items-center gap-3 lg:hidden">
+    @if (user()?.picture; as src) {
+      <img
+        [src]="src"
+        alt=""
+        referrerpolicy="no-referrer"
+        class="size-12 flex-none rounded-full object-cover"
+      />
+    } @else {
+      <span
+        class="flex size-12 flex-none items-center justify-center rounded-full bg-[#dcfbee] text-[17px] font-bold text-forest"
+        >{{ initials() }}</span
+      >
+    }
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span class="truncate text-xl font-bold tracking-[-0.02em]">Hola, {{ firstName() }}</span>
+      <a
+        routerLink="/perfiles"
+        class="flex max-w-full items-center gap-1 self-start text-[13px] font-semibold text-muted"
+      >
+        <span class="truncate">{{ activeBusiness()?.name ?? 'Perfil personal' }}</span>
+        <svg
+          class="size-[13px]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path [attr.d]="icons.chevron" />
+        </svg>
+      </a>
+    </span>
+    <a
+      routerLink="/asistente"
+      aria-label="Pregúntale a Cobra"
+      class="flex size-11 flex-none items-center justify-center rounded-full bg-ink"
+    >
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="#5ef2b6"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path [attr.d]="icons.spark" />
+      </svg>
+    </a>
+    <a
+      routerLink="/avisos"
+      aria-label="Avisos"
+      class="flex size-11 flex-none items-center justify-center rounded-full bg-soft"
+    >
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path [attr.d]="icons.bell" />
+      </svg>
+    </a>
+  </header>
+
+  <div class="grid gap-[22px] lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] lg:gap-4">
+    <section
+      aria-label="Cobrar"
+      class="flex flex-col gap-3.5 rounded-[28px] bg-ink p-5 text-[#f2f4f3] lg:col-start-1 lg:row-start-1 lg:justify-between lg:gap-5 lg:p-[26px] 2xl:gap-6 2xl:p-8"
+    >
+      <div class="flex items-center justify-between gap-3">
+        <span class="text-xs font-semibold tracking-[0.1em] text-mute-dark uppercase">
+          <span class="lg:hidden">Cobra con CoDi</span>
+          <span class="hidden lg:inline">Hola, {{ firstName() }} · cobrado hoy</span>
+        </span>
+        @if (peyConnected()) {
+          <span class="flex items-center gap-1.5 text-xs font-semibold text-mint">
+            <span class="size-[7px] rounded-full bg-mint"></span>CoDi activo
+          </span>
+        } @else if (user()) {
+          <a routerLink="/cuenta" class="text-xs font-bold text-[#ffd27a] underline lg:hidden"
+            >Conecta tu cuenta Pey</a
+          >
+        }
+      </div>
+
+      <div class="hidden flex-col gap-1.5 lg:flex">
+        <span
+          class="text-[64px] leading-[0.95] font-bold tracking-[-0.05em] tabular-nums lg:text-[56px] 2xl:text-[68px]"
+        >
+          {{ collectedToday().slice(0, -3)
+          }}<span class="text-[28px] font-semibold text-mute-dark 2xl:text-[32px]">{{
+            collectedToday().slice(-3)
+          }}</span>
+        </span>
+        <span class="text-sm text-[#c9d0cc]">
+          @if (paidTodayCount()) {
+            {{ paidTodayCount() }}
+            {{ paidTodayCount() === 1 ? 'cobro pagado' : 'cobros pagados' }} hoy
+          } @else {
+            Aún no hay cobros hoy
+          }
+          @if (peyConnected()) {
+            · llegan a {{ account()?.alias }}{{ account()?.last4 ? ' ••' + account()?.last4 : '' }}
+          }
+        </span>
+      </div>
+
+      <div class="flex flex-col gap-3.5 lg:flex-row lg:gap-2">
+        <a
+          routerLink="/cobrar"
+          class="flex h-[60px] items-center justify-center gap-2.5 rounded-[18px] bg-mint text-[17px] font-bold text-ink transition hover:brightness-95 lg:h-[72px] lg:flex-[1.15] lg:text-[18px] 2xl:h-[80px] 2xl:text-[19px]"
+        >
+          <svg
+            class="size-[22px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path [attr.d]="icons.charge" />
+          </svg>
+          Cobrar
+        </a>
+
+        <div class="grid grid-cols-4 gap-1.5 lg:flex-[3] lg:gap-2">
+          @for (action of actions; track action.label) {
+            <a
+              [routerLink]="action.path"
+              [queryParams]="action.query ?? null"
+              class="flex h-[68px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-ink-3 px-1 text-center text-[12px] leading-tight font-bold text-white sm:text-[13px] transition hover:bg-[#353c38] lg:h-[72px] lg:px-2 lg:whitespace-nowrap xl:text-[13px] 2xl:h-[80px]"
+            >
+              <svg
+                class="size-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                [attr.stroke]="action.accent ? '#5ef2b6' : 'currentColor'"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path [attr.d]="action.icon" />
+              </svg>
+              {{ action.label }}
+            </a>
+          }
+        </div>
+      </div>
+    </section>
+
+    <div class="hidden flex-col gap-4 lg:col-start-2 lg:row-start-1 lg:flex">
+      <section class="flex flex-col gap-1.5 rounded-3xl bg-[#dcfbee] p-4 text-[#1a3d2f] 2xl:p-6">
+        <span class="text-xs font-semibold tracking-[0.1em] uppercase"
+          >Aprendieron a pagar contigo</span
+        >
+        <span class="flex items-baseline gap-2">
+          <span class="text-[44px] leading-none font-bold tracking-[-0.04em] 2xl:text-[52px]">{{
+            learnedThisMonth()
+          }}</span>
+          <span class="text-sm font-bold">clientes este mes</span>
+        </span>
+        <a routerLink="/ensenale" class="mt-1 self-start text-sm font-bold underline"
+          >Enséñale a pagar →</a
+        >
+      </section>
+      <section
+        class="flex flex-1 flex-col gap-2 rounded-3xl bg-white p-4 ring-[1.5px] ring-[#eef0ee] 2xl:p-6"
+      >
+        <span class="text-xs font-semibold tracking-[0.1em] text-muted uppercase"
+          >Tu hora pico</span
+        >
+        <div class="flex flex-1 flex-col justify-end gap-1.5">
+          <div class="flex h-[44px] items-end gap-[5px] 2xl:h-[56px]" aria-hidden="true">
+            @for (day of week(); track day.label) {
+              @if (day.count > 0) {
+                <span
+                  class="flex-1 rounded-[5px]"
+                  [style.height]="barHeight(day)"
+                  [style.background-color]="day.count === weekMax() ? '#0b0d0c' : '#c9d0cc'"
+                ></span>
+              } @else {
+                <span class="h-1.5 flex-1 rounded-[5px] bg-[#eef0ee]"></span>
+              }
+            }
+          </div>
+          <div class="flex gap-[5px]">
+            @for (day of week(); track day.label) {
+              <span
+                class="flex-1 text-center text-[10px] font-semibold tracking-[0.04em] uppercase"
+                [class.text-ink]="day.count > 0"
+                [class.text-mute-dark]="day.count === 0"
+                >{{ day.label }}</span
+              >
+            }
+          </div>
+        </div>
+        <span class="text-[13px] text-muted">{{ weekSummary() }}</span>
+      </section>
+    </div>
+
+    <section
+      class="flex flex-col gap-2.5 lg:col-start-2 lg:row-start-2 lg:rounded-3xl lg:bg-white lg:p-4 lg:ring-[1.5px] lg:ring-[#eef0ee] 2xl:p-6"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-[19px] font-bold tracking-[-0.02em]">Te deben</h2>
+        <span class="text-[15px] font-bold tabular-nums lg:text-[19px]">{{ owedTotal() }}</span>
+      </div>
+      @for (item of owed(); track item.id) {
+        <a
+          [routerLink]="['/movimientos', item.id]"
+          class="flex items-center gap-3.5 rounded-[22px] bg-[#f6f6f6] p-4 transition hover:bg-soft"
+        >
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="truncate text-[15px] font-bold">{{ item.who }}</span>
+            <span class="truncate text-[13px] text-muted">{{ item.sub }}</span>
+          </span>
+          <span class="flex-none text-[15px] font-bold tabular-nums">{{ item.amount }}</span>
+        </a>
+      } @empty {
+        <div class="flex items-center gap-3.5 rounded-[22px] bg-[#f6f6f6] p-4">
+          <span
+            class="flex size-[46px] flex-none items-center justify-center rounded-[14px] bg-white"
+          >
+            <svg
+              class="size-[22px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path [attr.d]="icons.clock" />
+            </svg>
+          </span>
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="text-[15px] font-bold">¿Alguien te debe?</span>
+            <span class="text-[13px] leading-snug text-muted"
+              >Mándale una solicitud CoDi y te avisamos cuando pague.</span
+            >
+          </span>
+          <a
+            routerLink="/pedir"
+            class="flex h-11 flex-none items-center rounded-xl bg-ink px-3.5 text-sm font-semibold text-white"
+            >Pedir</a
+          >
+        </div>
+      }
+    </section>
+
+    <section
+      class="flex flex-col gap-2.5 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:rounded-3xl lg:bg-white lg:p-4 lg:ring-[1.5px] lg:ring-[#eef0ee] 2xl:p-6"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-[19px] font-bold tracking-[-0.02em]">Movimientos</h2>
+        <a routerLink="/movimientos" class="text-sm font-semibold text-muted">Ver todo</a>
+      </div>
+      @if (recent().length) {
+        <ul class="flex flex-col">
+          @for (item of recent(); track item.id) {
+            <li class="border-b border-[#eef0ee] last:border-b-0">
+              <a [routerLink]="['/movimientos', item.id]" class="flex items-center gap-3 py-3">
+                <span
+                  class="flex size-10 flex-none items-center justify-center rounded-[12px] bg-[#f6f6f6]"
+                  [class]="
+                    item.status === 'expired' || item.status === 'canceled'
+                      ? 'text-muted'
+                      : 'text-ink'
+                  "
+                  aria-hidden="true"
+                >
+                  <svg
+                    class="size-[18px]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path [attr.d]="item.methodIcon" />
+                  </svg>
+                </span>
+                <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span class="flex min-w-0 items-center gap-2">
+                    <span class="truncate text-[15px] font-bold">{{ item.who }}</span>
+                    @if (item.customerId) {
+                      <span
+                        class="flex-none rounded-full bg-soft px-2 py-0.5 text-[10px] font-bold tracking-[0.02em] text-muted"
+                        >{{ item.customerId }}</span
+                      >
+                    }
+                    @if (item.catalog) {
+                      <span
+                        class="flex-none rounded-full bg-[#dcfbee] px-2 py-0.5 text-[10px] font-bold tracking-[0.02em] text-forest"
+                        >Catálogo</span
+                      >
+                    }
+                  </span>
+                  <span class="flex min-w-0 items-baseline gap-1.5 text-[13px]">
+                    <span class="flex-none font-semibold text-ink">{{ item.profile }}</span>
+                    <span class="truncate text-muted">· {{ item.sub }}</span>
+                  </span>
+                </span>
+                <span class="flex flex-none flex-col items-end gap-1">
+                  <span
+                    class="text-[15px] font-bold tabular-nums"
+                    [class]="
+                      item.status === 'expired' || item.status === 'canceled'
+                        ? 'text-muted line-through'
+                        : 'text-ink'
+                    "
+                    >{{ item.amount }}</span
+                  >
+                  <span
+                    class="rounded-full px-2 py-[3px] text-[11px] font-bold"
+                    [class]="statusBadge[item.status]"
+                    >{{ statusLabel[item.status] }}</span
+                  >
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p
+          class="rounded-[18px] border-[1.5px] border-dashed border-line px-4 py-3 text-center text-sm leading-[1.45] text-muted lg:flex lg:flex-1 lg:items-center lg:justify-center"
+        >
+          Aquí verás los cobros que recibes: pagados, pendientes y vencidos.
+        </p>
+      }
+    </section>
+
+    <section
+      class="flex flex-col gap-2.5 lg:col-start-2 lg:row-start-3 lg:rounded-3xl lg:bg-white lg:p-4 lg:ring-[1.5px] lg:ring-[#eef0ee] 2xl:p-6"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-[19px] font-bold tracking-[-0.02em]">Tus negocios</h2>
+        @if (businesses().length) {
+          <a routerLink="/perfiles" class="text-sm font-semibold text-muted">Ver todos</a>
+        }
+      </div>
+      @for (business of businesses(); track business.id) {
+        <a
+          [routerLink]="['/negocios', business.id, 'inicio']"
+          class="flex items-center gap-3 rounded-[20px] p-3 ring-[1.5px] transition hover:bg-soft"
+          [class]="business.id === activeId() ? 'ring-ink' : 'ring-[#eef0ee]'"
+        >
+          <app-profile-badge [business]="business" [size]="44" />
+          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span class="truncate text-[15px] font-bold">{{ business.name }}</span>
+            <span class="truncate text-xs text-muted">
+              @if (business.role === 'owner') {
+                {{ business.id === activeId() ? 'Cobrando con este negocio' : 'Ver su inicio' }}
+              } @else {
+                {{ roleLabel[business.role] }} · {{ business.caja }}
+              }
+            </span>
+          </span>
+          @if (business.id === activeId()) {
+            <span
+              class="flex-none rounded-full bg-[#dcfbee] px-2.5 py-1 text-xs font-bold text-forest"
+              >Activo</span
+            >
+          }
+          <svg
+            class="size-4 flex-none text-muted"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </a>
+      }
+      <a
+        routerLink="/negocios/nuevo"
+        class="flex items-center gap-2.5 rounded-[20px] border-[1.5px] border-dashed border-[#c4c9c5] p-3"
+      >
+        <span
+          class="flex size-11 flex-none items-center justify-center rounded-xl bg-[#dcfbee] text-forest"
+        >
+          <svg
+            class="size-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path [attr.d]="icons.plus" />
+          </svg>
+        </span>
+        <span class="flex min-w-0 flex-col gap-0.5">
+          <span class="text-[15px] font-bold">Abrir negocio</span>
+          <span class="text-xs text-muted">QR con tu logo y catálogo</span>
+        </span>
+      </a>
+    </section>
+  </div>
+</div>

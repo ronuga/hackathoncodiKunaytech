@@ -1,0 +1,230 @@
+<div
+  class="fixed inset-0 z-30 overflow-y-auto bg-white lg:static lg:z-auto lg:overflow-visible lg:bg-transparent"
+>
+  <div
+    class="mx-auto flex min-h-full max-w-xl flex-col px-7 pt-12 pb-10 lg:min-h-0 lg:max-w-none lg:px-10 lg:pt-4"
+  >
+    <div class="flex items-center justify-between">
+      <a
+        [routerLink]="backUrl()"
+        aria-label="Volver"
+        class="flex size-11 items-center justify-center rounded-full bg-soft"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </a>
+      <span class="text-[13px] font-semibold text-muted">Puedes tener varios</span>
+    </div>
+
+    @if (notFound()) {
+      <div class="mt-10 flex flex-col items-start gap-3">
+        <h1 class="text-2xl font-bold">No encontramos ese negosio</h1>
+        <a routerLink="/perfiles" class="text-sm font-bold underline">Ver tus perfiles</a>
+      </div>
+    } @else {
+      <div class="mt-[22px] flex flex-col gap-2.5 lg:mt-4">
+        <span class="text-xs font-semibold tracking-[0.1em] text-forest uppercase">
+          {{ editing() ? 'Editar negocio' : 'Nuevo negocio' }}
+        </span>
+        <h1 class="text-[32px] leading-[1.05] font-bold tracking-[-0.035em]">
+          Cada negocio con su propio QR
+        </h1>
+      </div>
+
+      <div
+        class="mt-5 flex flex-col lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-5"
+      >
+        <section
+          aria-label="Vista previa"
+          class="flex items-center gap-4 rounded-3xl bg-[#f6f6f6] p-4 lg:order-2 lg:flex-col lg:items-start lg:gap-5 lg:bg-ink lg:bg-[radial-gradient(#2a302d_1.2px,transparent_1.2px)] lg:bg-size-[22px_22px] lg:p-[26px] lg:text-white"
+        >
+          <span
+            class="flex-none rounded-[14px] bg-white p-2 lg:self-center lg:rounded-3xl lg:p-3.5 lg:shadow-[0_0_0_8px_#1b1e1d]"
+          >
+            <svg
+              [attr.viewBox]="'0 0 ' + preview.size + ' ' + preview.size"
+              class="size-[125px] lg:size-[220px]"
+              shape-rendering="crispEdges"
+              aria-hidden="true"
+            >
+              <path [attr.d]="preview.path" fill="#0b0d0c" opacity="0.9" />
+              <rect
+                [attr.x]="logoBox.at"
+                [attr.y]="logoBox.at"
+                [attr.width]="logoBox.side"
+                [attr.height]="logoBox.side"
+                fill="#fff"
+              />
+              @if (imageSrc(); as src) {
+                <image
+                  [attr.href]="src"
+                  [attr.x]="logoBox.at + 0.5"
+                  [attr.y]="logoBox.at + 0.5"
+                  [attr.width]="logoBox.side - 1"
+                  [attr.height]="logoBox.side - 1"
+                  preserveAspectRatio="xMidYMid meet"
+                />
+              } @else {
+                @for (dot of placed(); track $index) {
+                  <circle
+                    [attr.cx]="dot.cx"
+                    [attr.cy]="dot.cy"
+                    [attr.r]="dot.r"
+                    [attr.fill]="dot.on ? '#0b0d0c' : '#e4e8e6'"
+                    shape-rendering="geometricPrecision"
+                  />
+                }
+              }
+            </svg>
+          </span>
+          <span class="flex min-w-0 flex-col gap-1.5">
+            <span
+              class="text-xs font-semibold tracking-[0.1em] text-muted uppercase lg:text-mute-dark"
+              >Vista previa</span
+            >
+            <span class="truncate text-lg font-bold tracking-[-0.02em] lg:text-[28px]">{{
+              shownName()
+            }}</span>
+            <span class="text-[13px] leading-snug text-muted lg:text-sm lg:text-[#c9d0cc]">
+              @if (account()?.connected) {
+                Llega a {{ account()?.alias }}{{ account()?.last4 ? ' ••' + account()?.last4 : '' }}
+              } @else {
+                Conecta tu cuenta Pey para cobrar
+              }
+            </span>
+          </span>
+        </section>
+
+        <form
+          (submit)="$event.preventDefault(); save()"
+          class="mt-5 flex flex-col lg:order-1 lg:mt-0 lg:rounded-3xl lg:bg-white lg:p-6 lg:ring-[1.5px] lg:ring-[#eef0ee]"
+        >
+          <div class="flex flex-col gap-2">
+            <label for="bizName" class="text-sm font-semibold">Nombre del negocio</label>
+            <input
+              id="bizName"
+              type="text"
+              maxlength="40"
+              autocomplete="organization"
+              [value]="name()"
+              (input)="onName($event)"
+              placeholder="Ej. Tacos Don Beto"
+              class="h-14 rounded-2xl border-[1.5px] border-ink bg-white px-[18px] text-lg font-semibold outline-none placeholder:text-[#a9b0ac] placeholder:font-medium"
+            />
+          </div>
+
+          <div class="mt-[18px] flex flex-col gap-2.5">
+            <span class="text-sm font-semibold">Logo en el QR</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                (click)="useDots()"
+                [attr.aria-pressed]="logoChoice() === 'dots'"
+                class="h-12 cursor-pointer rounded-[14px] border-[1.5px] text-sm font-semibold transition"
+                [class]="
+                  logoChoice() === 'dots'
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-line bg-white hover:bg-soft'
+                "
+              >
+                De puntos (automático)
+              </button>
+              <label
+                class="flex h-12 cursor-pointer items-center justify-center rounded-[14px] border-[1.5px] text-sm font-semibold transition focus-within:ring-2 focus-within:ring-mint"
+                [class]="
+                  logoChoice() === 'image'
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-line bg-white hover:bg-soft'
+                "
+              >
+                {{
+                  preparing()
+                    ? 'Preparando…'
+                    : logoChoice() === 'image'
+                      ? 'Cambiar mi logo'
+                      : 'Subir mi logo'
+                }}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  class="sr-only"
+                  (change)="onFile($event)"
+                />
+              </label>
+            </div>
+            <span class="text-xs text-muted"
+              >PNG, JPG o WebP. Se ve mejor cuadrado y con fondo transparente.</span
+            >
+          </div>
+
+          <fieldset class="mt-[18px] flex flex-col gap-2.5">
+            <legend class="mb-2.5 text-sm font-semibold">¿A qué cuenta llegan los cobros?</legend>
+            @if (account()?.connected) {
+              <label
+                class="flex items-center gap-3 rounded-2xl border-[1.5px] border-ink px-4 py-3.5"
+              >
+                <input type="radio" name="account" checked class="size-5 accent-ink" />
+                <span class="flex flex-col gap-0.5">
+                  <span class="text-[15px] font-bold">{{ account()?.alias }}</span>
+                  <span class="text-[13px] text-muted"
+                    >Cuenta conectada con Pey{{
+                      account()?.last4 ? ' · ••' + account()?.last4 : ''
+                    }}</span
+                  >
+                </span>
+              </label>
+              <a routerLink="/cuenta" class="px-0.5 py-1 text-sm font-semibold"
+                >Usar otra llave de Pey</a
+              >
+            } @else {
+              <a
+                routerLink="/cuenta"
+                class="rounded-2xl border-[1.5px] border-dashed border-[#c4c9c5] px-4 py-3.5 text-sm font-bold"
+              >
+                Conecta tu cuenta Pey →
+              </a>
+            }
+          </fieldset>
+
+          @if (error()) {
+            <p
+              role="alert"
+              class="mt-4 rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+            >
+              {{ error() }}
+            </p>
+          }
+
+          <div class="min-h-6 flex-1 lg:hidden"></div>
+          <button
+            type="submit"
+            [disabled]="!canSave()"
+            class="mt-5 h-[58px] cursor-pointer rounded-[18px] bg-ink text-[17px] font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {{ busy() ? 'Guardando…' : editing() ? 'Guardar cambios' : 'Crear negocio' }}
+          </button>
+          @if (editing()) {
+            <button
+              type="button"
+              (click)="remove()"
+              [disabled]="busy()"
+              class="mt-2 h-12 cursor-pointer rounded-[18px] text-sm font-bold text-[#a8322a] transition hover:bg-[#fde8e6]"
+            >
+              {{ confirmDelete() ? 'Toca otra vez para eliminarlo' : 'Eliminar negocio' }}
+            </button>
+          }
+        </form>
+      </div>
+    }
+  </div>
+</div>

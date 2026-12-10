@@ -1,0 +1,633 @@
+<div class="mx-auto flex max-w-[1060px] flex-col gap-5 px-6 pt-8 pb-10 lg:mx-0 lg:px-10 lg:pt-6">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex min-w-0 items-center gap-3">
+      <a
+        [routerLink]="fixedId ? ['/negocios', fixedId, 'inicio'] : '/dashboard'"
+        aria-label="Volver"
+        class="flex size-11 flex-none items-center justify-center rounded-full bg-soft"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </a>
+      <div class="flex min-w-0 flex-col">
+        <h1 class="text-[26px] font-bold tracking-[-0.03em]">Promociones</h1>
+        @if (business(); as b) {
+          <span class="truncate text-sm text-muted"
+            >{{ b.name }} · el descuento va dentro del cobro CoDi</span
+          >
+        } @else {
+          <span class="truncate text-sm text-muted">Todos tus negocios, cada uno por separado</span>
+        }
+      </div>
+    </div>
+    @if (canEdit()) {
+      <button
+        type="button"
+        (click)="startNew()"
+        class="flex h-11 cursor-pointer items-center gap-2 rounded-[14px] bg-ink px-4 text-sm font-bold text-white"
+      >
+        + Nueva promoción
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <p
+      role="alert"
+      class="rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+    >
+      {{ error() }}
+    </p>
+  }
+
+  @if (!fixedId && businesses().length > 1 && !loading()) {
+    <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Negocio">
+      <button
+        type="button"
+        [attr.aria-pressed]="selected() === null"
+        (click)="choose(null)"
+        class="h-10 flex-none cursor-pointer rounded-full px-4 text-sm font-bold whitespace-nowrap"
+        [class]="selected() === null ? 'bg-ink text-white' : 'bg-white ring-[1.5px] ring-[#eef0ee]'"
+      >
+        Todos
+      </button>
+      @for (b of businesses(); track b.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="selected() === b.id"
+          (click)="choose(b.id)"
+          class="flex h-10 flex-none cursor-pointer items-center gap-2 rounded-full pr-4 pl-1.5 text-sm font-bold whitespace-nowrap"
+          [class]="
+            selected() === b.id ? 'bg-ink text-white' : 'bg-white ring-[1.5px] ring-[#eef0ee]'
+          "
+        >
+          <ng-container
+            [ngTemplateOutlet]="logo"
+            [ngTemplateOutletContext]="{ $implicit: b, size: 28 }"
+          />
+          {{ b.name }} · {{ overviewOf(b.id)?.promotions?.length ?? 0 }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="h-80 animate-pulse rounded-3xl bg-white ring-[1.5px] ring-[#eef0ee]"></div>
+  } @else if (!businesses().length) {
+    <section
+      class="flex flex-col items-center gap-3 rounded-3xl bg-white p-8 text-center ring-[1.5px] ring-[#eef0ee]"
+    >
+      <h2 class="text-xl font-bold">Primero elige un negocio</h2>
+      <p class="max-w-sm text-sm text-muted">
+        Las promociones son de un negocio. Cambia a uno en Perfiles.
+      </p>
+      <a
+        routerLink="/perfiles"
+        class="mt-1 flex h-11 items-center rounded-xl bg-ink px-4 text-sm font-bold text-white"
+        >Ir a Perfiles</a
+      >
+    </section>
+  } @else if (!business()) {
+    @for (b of businesses(); track b.id) {
+      <section
+        class="flex flex-col gap-3 rounded-[28px] bg-white p-5 ring-[1.5px] ring-[#eef0ee] lg:p-6"
+      >
+        <div class="flex items-center gap-3">
+          <ng-container
+            [ngTemplateOutlet]="logo"
+            [ngTemplateOutletContext]="{ $implicit: b, size: 44 }"
+          />
+          <span class="flex min-w-0 flex-1 flex-col">
+            <span class="truncate text-[19px] font-bold tracking-[-0.02em]">{{ b.name }}</span>
+            <span class="text-xs text-muted"
+              >{{ overviewOf(b.id)?.promotions?.length ?? 0 }}
+              {{ (overviewOf(b.id)?.promotions?.length ?? 0) === 1 ? 'promoción' : 'promociones' }}
+              · {{ liveCount(b.id) }} corriendo ahora</span
+            >
+          </span>
+          <button
+            type="button"
+            (click)="choose(b.id)"
+            class="h-9 flex-none cursor-pointer rounded-full px-3 text-xs font-bold shadow-[inset_0_0_0_1.5px_#e3e7e4]"
+          >
+            {{ overviewOf(b.id)?.canEdit ? 'Administrar' : 'Ver' }}
+          </button>
+        </div>
+        @if (overviewOf(b.id)?.promotions?.length) {
+          <ul class="flex flex-col">
+            @for (p of overviewOf(b.id)!.promotions; track p.id) {
+              <li class="flex items-center gap-3 border-t border-[#eef0ee] py-3 first:border-t-0">
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate text-sm font-bold">{{ p.name }}</span>
+                  <span class="truncate text-xs text-muted"
+                    >{{ p.text }} · {{ accessLabel(p) }}</span
+                  >
+                </span>
+                <span
+                  class="flex-none rounded-full px-2.5 py-1 text-[11px] font-bold"
+                  [class]="status(p).tone"
+                  >{{ status(p).label }}</span
+                >
+                <span
+                  class="hidden w-24 flex-none text-right text-sm font-bold tabular-nums sm:block"
+                  >{{ money(p.stats.salesCents) }}</span
+                >
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="rounded-2xl bg-soft px-4 py-3 text-sm text-muted">
+            Este negocio aún no tiene promociones.
+          </p>
+        }
+      </section>
+    }
+  } @else {
+    @if (promotions().length) {
+      <section class="grid gap-3 sm:grid-cols-3">
+        <div class="flex flex-col gap-1 rounded-[24px] bg-ink p-5 text-white">
+          <span class="text-xs font-semibold tracking-[0.1em] text-mint uppercase"
+            >Vendiste con promos</span
+          >
+          <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums">{{
+            money(totals().sales)
+          }}</span>
+          <span class="text-xs text-mute-dark">Cobros pagados y confirmados por Pey</span>
+        </div>
+        <div class="flex flex-col gap-1 rounded-[24px] bg-white p-5 ring-[1.5px] ring-[#eef0ee]">
+          <span class="text-xs font-bold tracking-[0.08em] text-muted uppercase">Descontaste</span>
+          <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums">{{
+            money(totals().discount)
+          }}</span>
+          <span class="text-xs text-muted">Lo que invertiste en atraer clientes</span>
+        </div>
+        <div class="flex flex-col gap-1 rounded-[24px] bg-white p-5 ring-[1.5px] ring-[#eef0ee]">
+          <span class="text-xs font-bold tracking-[0.08em] text-muted uppercase">Usos</span>
+          <span class="text-[28px] font-bold tracking-[-0.03em] tabular-nums">{{
+            totals().uses
+          }}</span>
+          <span class="text-xs text-muted">Cobros que usaron una promoción</span>
+        </div>
+      </section>
+    }
+
+    @if (canEdit()) {
+      <section class="flex flex-col gap-3 rounded-[28px] bg-white p-6 ring-[1.5px] ring-[#eef0ee]">
+        <div class="flex flex-col gap-1">
+          <h2 class="text-[19px] font-bold tracking-[-0.02em]">
+            {{ promotions().length ? 'Más ideas' : 'Crea tu primera promoción' }}
+          </h2>
+          <p class="text-sm text-muted">
+            Con CoDi tu cliente paga ya con el descuento. Toca una idea y ajústala.
+          </p>
+        </div>
+        <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          @for (idea of ideas; track idea.title) {
+            <button
+              type="button"
+              (click)="startNew(idea.design)"
+              class="flex cursor-pointer flex-col items-start gap-1 rounded-2xl bg-soft p-4 text-left hover:bg-[#eef7f1]"
+            >
+              <span class="text-sm font-bold">{{ idea.title }}</span>
+              <span class="text-xs text-muted">{{ idea.text }}</span>
+            </button>
+          }
+        </div>
+      </section>
+    }
+
+    @if (promotions().length) {
+      <section class="grid gap-4 md:grid-cols-2">
+        @for (p of promotions(); track p.id) {
+          <article
+            class="flex flex-col gap-3 rounded-[28px] bg-white p-6 ring-[1.5px] ring-[#eef0ee]"
+            [class.opacity-70]="!p.active"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex min-w-0 flex-col gap-1">
+                <h3 class="truncate text-lg font-bold tracking-[-0.02em]">{{ p.name }}</h3>
+                <p class="text-sm text-muted">{{ p.text }}</p>
+              </div>
+              <span
+                class="flex-none rounded-full px-2.5 py-1 text-[11px] font-bold"
+                [class]="status(p).tone"
+                >{{ status(p).label }}</span
+              >
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+              <span class="rounded-full bg-soft px-2.5 py-1">{{ accessLabel(p) }}</span>
+              @if (p.channels.cobrar) {
+                <span class="rounded-full bg-soft px-2.5 py-1">Cobrar</span>
+              }
+              @if (scheduleText(p.schedule); as when) {
+                <span class="rounded-full bg-soft px-2.5 py-1">{{ when }}</span>
+              }
+              @if (p.endsAt) {
+                <span class="rounded-full bg-soft px-2.5 py-1">Hasta {{ day(p.endsAt - 1) }}</span>
+              }
+              @if (p.maxUses) {
+                <span class="rounded-full bg-soft px-2.5 py-1"
+                  >{{ p.stats.uses }}/{{ p.maxUses }} usos</span
+                >
+              }
+            </div>
+            <dl class="grid grid-cols-3 gap-2 rounded-2xl bg-soft p-3 text-center">
+              <div class="flex flex-col">
+                <dt class="text-[11px] text-muted">Vendido</dt>
+                <dd class="text-sm font-bold tabular-nums">{{ money(p.stats.salesCents) }}</dd>
+              </div>
+              <div class="flex flex-col">
+                <dt class="text-[11px] text-muted">Descuento</dt>
+                <dd class="text-sm font-bold tabular-nums">{{ money(p.stats.discountCents) }}</dd>
+              </div>
+              <div class="flex flex-col">
+                @if (p.access === 'reward') {
+                  <dt class="text-[11px] text-muted">Volvieron</dt>
+                  <dd class="text-sm font-bold tabular-nums">
+                    {{ p.stats.redeemed }} de {{ p.stats.issued }}
+                  </dd>
+                } @else {
+                  <dt class="text-[11px] text-muted">Clientes</dt>
+                  <dd class="text-sm font-bold tabular-nums">{{ p.stats.customers }}</dd>
+                }
+              </div>
+            </dl>
+            <div class="flex flex-wrap items-center gap-2">
+              @if (canEdit()) {
+                <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+                  <span
+                    class="relative h-6 w-10 flex-none rounded-full transition-colors"
+                    [style.background]="p.active ? '#0f1a14' : '#d3d8d5'"
+                  >
+                    <input
+                      type="checkbox"
+                      class="absolute inset-0 cursor-pointer opacity-0"
+                      [checked]="p.active"
+                      [disabled]="busy()"
+                      (change)="toggle(p)"
+                      [attr.aria-label]="'Activa: ' + p.name"
+                    />
+                    <span
+                      class="absolute top-0.5 size-5 rounded-full bg-white shadow transition-all"
+                      [style.left.px]="p.active ? 18 : 2"
+                    ></span>
+                  </span>
+                  Activa
+                </label>
+                <button
+                  type="button"
+                  (click)="edit(p)"
+                  class="ml-auto h-9 cursor-pointer rounded-full px-3 text-xs font-bold shadow-[inset_0_0_0_1.5px_#e3e7e4]"
+                >
+                  Editar
+                </button>
+              }
+              @if (p.access !== 'reward') {
+                <a
+                  [href]="whatsapp(p)"
+                  target="_blank"
+                  rel="noopener"
+                  class="flex h-9 items-center rounded-full bg-[#25d366] px-3 text-xs font-bold text-ink"
+                  [class.ml-auto]="!canEdit()"
+                  >Compartir</a
+                >
+              }
+              @if (canEdit()) {
+                <button
+                  type="button"
+                  (click)="archive(p)"
+                  class="h-9 cursor-pointer rounded-full px-2 text-xs font-bold text-[#a8322a]"
+                >
+                  Quitar
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </section>
+    } @else if (!canEdit()) {
+      <section
+        class="flex flex-col items-center gap-2 rounded-3xl bg-white p-8 text-center ring-[1.5px] ring-[#eef0ee]"
+      >
+        <h2 class="text-xl font-bold">Aún no hay promociones</h2>
+        <p class="max-w-sm text-sm text-muted">El dueño o un administrador las puede crear.</p>
+      </section>
+    }
+  }
+</div>
+
+@if (editing(); as e) {
+  <div class="promo-backdrop" (click)="editing.set(null)">
+    <form
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="promo-title"
+      class="promo-sheet"
+      (click)="$event.stopPropagation()"
+      (submit)="$event.preventDefault(); save()"
+    >
+      <div class="flex flex-col gap-1">
+        <h2 id="promo-title" class="text-2xl font-bold tracking-[-0.02em]">
+          {{ e.id ? 'Editar promoción' : 'Nueva promoción' }}
+        </h2>
+        <p class="rounded-2xl bg-[#dcfbee] px-4 py-3 text-sm font-semibold text-forest">
+          {{ preview() }}
+        </p>
+      </div>
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-bold">Nombre</span>
+        <input
+          type="text"
+          maxlength="60"
+          placeholder="Ej. Viernes de antojo"
+          [value]="design().name"
+          (input)="patch({ name: $any($event.target).value })"
+          class="h-12 rounded-2xl border border-[#d3d8d5] px-4 text-sm outline-none focus:border-ink"
+        />
+      </label>
+
+      <div class="flex flex-col gap-2">
+        <span class="text-sm font-bold">Tipo</span>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          @for (k of kinds; track k.kind) {
+            <button
+              type="button"
+              (click)="patch({ kind: k.kind })"
+              class="flex cursor-pointer flex-col items-start rounded-2xl p-3 text-left"
+              [class]="design().kind === k.kind ? 'bg-ink text-white' : 'bg-soft'"
+            >
+              <span class="text-sm font-bold">{{ k.label }}</span>
+              <span
+                class="text-[11px]"
+                [class]="design().kind === k.kind ? 'text-mute-dark' : 'text-muted'"
+                >{{ k.hint }}</span
+              >
+            </button>
+          }
+        </div>
+      </div>
+
+      @switch (design().kind) {
+        @case ('percent') {
+          <label class="flex flex-col gap-2">
+            <span class="flex items-baseline justify-between">
+              <span class="text-sm font-bold">Descuento</span>
+              <span class="text-2xl font-bold tabular-nums">{{ design().percent }}%</span>
+            </span>
+            <input
+              type="range"
+              min="1"
+              max="90"
+              [value]="design().percent"
+              (input)="patch({ percent: +$any($event.target).value })"
+              class="w-full accent-ink"
+            />
+          </label>
+        }
+        @case ('amount') {
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-bold">Pesos de descuento</span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              inputmode="decimal"
+              [value]="design().amountCents / 100 || ''"
+              (input)="setPesos('amountCents', $any($event.target).value)"
+              class="h-12 rounded-2xl border border-[#d3d8d5] px-4 text-sm outline-none focus:border-ink"
+            />
+          </label>
+        }
+      }
+
+      <label class="flex flex-col gap-1.5">
+        <span class="text-sm font-bold"
+          >Compra mínima <span class="text-muted">(opcional)</span></span
+        >
+        <input
+          type="number"
+          min="0"
+          step="1"
+          inputmode="decimal"
+          placeholder="Sin mínimo"
+          [value]="design().minCents / 100 || ''"
+          (input)="setPesos('minCents', $any($event.target).value)"
+          class="h-12 rounded-2xl border border-[#d3d8d5] px-4 text-sm outline-none focus:border-ink"
+        />
+      </label>
+
+      <div class="flex flex-col gap-2">
+        <span class="text-sm font-bold">¿Cómo la obtiene tu cliente?</span>
+        <div class="grid gap-2 sm:grid-cols-3">
+          <button
+            type="button"
+            (click)="patch({ access: 'auto' })"
+            class="flex cursor-pointer flex-col items-start rounded-2xl p-3 text-left"
+            [class]="design().access === 'auto' ? 'bg-ink text-white' : 'bg-soft'"
+          >
+            <span class="text-sm font-bold">Automática</span>
+            <span class="text-[11px] opacity-70">Se aplica sola</span>
+          </button>
+          <button
+            type="button"
+            (click)="patch({ access: 'code', code: design().code || 'AMIGOS' })"
+            class="flex cursor-pointer flex-col items-start rounded-2xl p-3 text-left"
+            [class]="design().access === 'code' ? 'bg-ink text-white' : 'bg-soft'"
+          >
+            <span class="text-sm font-bold">Con código</span>
+            <span class="text-[11px] opacity-70">Para redes o volantes</span>
+          </button>
+          <button
+            type="button"
+            (click)="patch({ access: 'reward' })"
+            class="flex cursor-pointer flex-col items-start rounded-2xl p-3 text-left"
+            [class]="design().access === 'reward' ? 'bg-ink text-white' : 'bg-soft'"
+          >
+            <span class="text-sm font-bold">Premio CoDi</span>
+            <span class="text-[11px] opacity-70">Código personal al pagar</span>
+          </button>
+        </div>
+        @if (design().access === 'code') {
+          <input
+            type="text"
+            maxlength="20"
+            placeholder="AMIGOS"
+            [value]="design().code ?? ''"
+            (input)="patch({ code: $any($event.target).value.toUpperCase() })"
+            class="h-12 rounded-2xl border border-[#d3d8d5] px-4 font-mono text-sm tracking-[0.1em] uppercase outline-none focus:border-ink"
+            aria-label="Código"
+          />
+        }
+        @if (design().access === 'reward') {
+          <div class="flex flex-col gap-2 rounded-2xl bg-soft p-4 text-sm">
+            <p class="text-muted">
+              CoDi nos dice quién pagó (solo un identificador de su cuenta). Al pagar, tu cliente ve
+              en su recibo un código personal de un solo uso para su siguiente visita.
+            </p>
+            <div class="flex flex-wrap items-center gap-2 font-semibold">
+              Después de
+              <select
+                [value]="design().rewardAfter"
+                (change)="patch({ rewardAfter: $any($event.target).value })"
+                class="h-10 rounded-xl border border-[#d3d8d5] bg-white px-3"
+              >
+                <option value="first" [selected]="design().rewardAfter === 'first'">
+                  su primera compra
+                </option>
+                <option value="every" [selected]="design().rewardAfter === 'every'">
+                  cada compra
+                </option>
+              </select>
+              · vale
+              <input
+                type="number"
+                min="1"
+                max="365"
+                [value]="design().rewardDays"
+                (input)="patch({ rewardDays: +$any($event.target).value || 30 })"
+                class="h-10 w-20 rounded-xl border border-[#d3d8d5] bg-white px-3"
+                aria-label="Días que vale el código"
+              />
+              días
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="text-sm font-bold">¿Cuándo?</span>
+        <div class="flex flex-wrap gap-1.5">
+          @for (label of dayLabels; track $index) {
+            <button
+              type="button"
+              (click)="toggleDay($index)"
+              [attr.aria-pressed]="design().schedule.days.includes($index)"
+              class="h-9 w-12 cursor-pointer rounded-full text-xs font-bold"
+              [class]="design().schedule.days.includes($index) ? 'bg-ink text-white' : 'bg-soft'"
+            >
+              {{ label }}
+            </button>
+          }
+        </div>
+        <span class="text-xs text-muted">
+          {{ daySummary() }}
+        </span>
+        <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            class="size-4 accent-ink"
+            [checked]="!!design().schedule.from"
+            (change)="toggleHours($any($event.target).checked)"
+          />
+          Solo en un horario (happy hour)
+        </label>
+        @if (design().schedule.from) {
+          <div class="flex items-center gap-2 text-sm">
+            De
+            <input
+              type="time"
+              [value]="design().schedule.from"
+              (change)="setHour('from', $any($event.target).value)"
+              class="h-10 rounded-xl border border-[#d3d8d5] px-3"
+            />
+            a
+            <input
+              type="time"
+              [value]="design().schedule.to"
+              (change)="setHour('to', $any($event.target).value)"
+              class="h-10 rounded-xl border border-[#d3d8d5] px-3"
+            />
+            <span class="text-xs text-muted">hora del centro</span>
+          </div>
+        }
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex flex-col gap-1 text-xs font-semibold text-muted">
+            Empieza
+            <input
+              type="date"
+              [value]="dateValue('startsAt')"
+              (change)="setDate('startsAt', $any($event.target).value)"
+              class="h-11 rounded-xl border border-[#d3d8d5] px-3 text-sm text-ink"
+            />
+          </label>
+          <label class="flex flex-col gap-1 text-xs font-semibold text-muted">
+            Termina
+            <input
+              type="date"
+              [value]="dateValue('endsAt')"
+              (change)="setDate('endsAt', $any($event.target).value)"
+              class="h-11 rounded-xl border border-[#d3d8d5] px-3 text-sm text-ink"
+            />
+          </label>
+        </div>
+        <label class="flex flex-col gap-1 text-xs font-semibold text-muted">
+          Límite de usos (opcional)
+          <input
+            type="number"
+            min="1"
+            placeholder="Sin límite"
+            [value]="design().maxUses ?? ''"
+            (input)="patch({ maxUses: +$any($event.target).value || null })"
+            class="h-11 rounded-xl border border-[#d3d8d5] px-3 text-sm text-ink"
+          />
+        </label>
+      </div>
+
+      @if (formError()) {
+        <p
+          role="alert"
+          class="rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+        >
+          {{ formError() }}
+        </p>
+      }
+
+      <div class="flex flex-col gap-2 sm:flex-row-reverse">
+        <button
+          type="submit"
+          [disabled]="busy()"
+          class="h-12 w-full cursor-pointer rounded-[16px] bg-ink text-sm font-bold text-white disabled:opacity-60 sm:flex-1"
+        >
+          {{ busy() ? 'Guardando…' : e.id ? 'Guardar cambios' : 'Crear promoción' }}
+        </button>
+        <button
+          type="button"
+          (click)="editing.set(null)"
+          class="h-12 w-full cursor-pointer rounded-[16px] bg-soft text-sm font-bold sm:flex-1"
+        >
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+<ng-template #logo let-b let-size="size">
+  @if (b.logoUrl) {
+    <img
+      [src]="b.logoUrl"
+      alt=""
+      class="flex-none rounded-full bg-soft object-cover"
+      [style.width.px]="size"
+      [style.height.px]="size"
+    />
+  } @else {
+    <span
+      class="flex flex-none items-center justify-center rounded-full bg-soft text-xs font-bold text-ink"
+      [style.width.px]="size"
+      [style.height.px]="size"
+      >{{ b.name.slice(0, 1).toUpperCase() }}</span
+    >
+  }
+</ng-template>

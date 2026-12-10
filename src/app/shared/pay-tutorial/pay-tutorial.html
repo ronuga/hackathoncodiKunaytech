@@ -1,0 +1,488 @@
+@if (mode() === 'driver') {
+  <div class="flex items-center gap-2" aria-live="polite">
+    <span class="flex min-w-0 flex-1 flex-col">
+      <span class="text-[11px] font-semibold tracking-[0.08em] text-forest uppercase">
+        @if (finished()) {
+          Guía terminada
+        } @else {
+          Paso {{ index() + 1 }} de {{ steps().length }}
+        }
+      </span>
+      <span class="truncate text-sm font-bold">{{
+        finished() ? 'Ya le enseñamos a pagar' : current().title
+      }}</span>
+    </span>
+    @if (canSpeak) {
+      <button
+        type="button"
+        (click)="toggleVoice()"
+        [attr.aria-pressed]="voiceOn()"
+        [attr.aria-label]="voiceOn() ? 'Quitar la voz' : 'Poner la voz'"
+        class="mini"
+        [class.text-muted]="!voiceOn()"
+      >
+        @if (voiceOn()) {
+          <svg
+            class="size-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+        } @else {
+          <svg
+            class="size-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6" />
+          </svg>
+        }
+      </button>
+    }
+    <button
+      type="button"
+      (click)="toggle()"
+      [attr.aria-label]="finished() ? 'Repetir' : playing() ? 'Pausar' : 'Seguir'"
+      class="mini"
+    >
+      @if (finished()) {
+        <svg
+          class="size-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+        </svg>
+      } @else if (playing()) {
+        <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="5" width="4" height="14" rx="1" />
+          <rect x="14" y="5" width="4" height="14" rx="1" />
+        </svg>
+      } @else {
+        <svg class="size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M7 5v14l12-7z" />
+        </svg>
+      }
+    </button>
+    <button
+      type="button"
+      (click)="next()"
+      [disabled]="finished()"
+      aria-label="Paso siguiente"
+      class="mini"
+    >
+      <svg
+        class="size-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M9 6l6 6-6 6" />
+      </svg>
+    </button>
+    <button type="button" (click)="closed.emit()" class="mini px-3 text-[13px] font-bold">
+      {{ closeLabel() }}
+    </button>
+  </div>
+} @else {
+  <div
+    class="flex gap-5"
+    [class]="
+      compact() ? 'flex-col items-center' : 'flex-col items-center sm:flex-row sm:items-stretch'
+    "
+  >
+    @if (mode() !== 'driver') {
+      <div
+        class="relative flex-none overflow-hidden rounded-[30px] bg-ink p-[7px] shadow-[0_24px_60px_-20px_rgba(11,13,12,0.45)]"
+        [class]="compact() ? 'h-[280px] w-[140px]' : 'h-[336px] w-[168px]'"
+        aria-hidden="true"
+      >
+        <div
+          class="relative flex size-full flex-col overflow-hidden rounded-[24px] bg-white text-ink"
+        >
+          <span
+            class="absolute top-1.5 left-1/2 z-10 h-3.5 w-12 -translate-x-1/2 rounded-full bg-ink"
+          ></span>
+          @switch (shownScene()) {
+            @case ('apps') {
+              <div class="scene grid flex-1 grid-cols-3 content-start gap-2.5 px-3 pt-9">
+                @for (i of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; track i) {
+                  @if (i === 4) {
+                    <span class="relative flex flex-col items-center gap-1">
+                      <span
+                        class="tap flex aspect-square w-full items-center justify-center rounded-xl bg-ink text-sm font-extrabold text-mint"
+                        >$</span
+                      >
+                      <span class="text-[8px] font-bold">Tu banco</span>
+                      <span class="finger top-1 left-4"></span>
+                    </span>
+                  } @else {
+                    <span class="flex flex-col items-center gap-1">
+                      <span class="aspect-square w-full rounded-xl bg-[#eef0ee]"></span>
+                      <span class="h-1 w-6 rounded-full bg-[#eef0ee]"></span>
+                    </span>
+                  }
+                }
+              </div>
+            }
+            @case ('bank') {
+              <div class="scene flex flex-1 flex-col gap-2 px-3 pt-9">
+                <span class="text-[11px] font-bold">Hola</span>
+                <span class="flex h-14 flex-col justify-center gap-1 rounded-xl bg-ink px-2.5">
+                  <span class="h-1.5 w-10 rounded-full bg-[#2a302d]"></span>
+                  <span class="h-2.5 w-16 rounded-full bg-[#a9b0ac]"></span>
+                </span>
+                <span
+                  class="flex h-9 items-center gap-2 rounded-xl bg-[#f4f6f5] px-2.5 text-[10px] font-semibold text-muted"
+                  >Transferir</span
+                >
+                <span
+                  class="tap relative flex h-11 items-center gap-2 rounded-xl bg-mint px-2.5 text-[11px] font-extrabold"
+                >
+                  <span
+                    class="flex size-6 items-center justify-center rounded-md bg-ink text-[8px] text-mint"
+                    >QR</span
+                  >
+                  CoDi · Pagar con QR
+                  <span class="finger right-3 bottom-1"></span>
+                </span>
+                <span
+                  class="flex h-9 items-center gap-2 rounded-xl bg-[#f4f6f5] px-2.5 text-[10px] font-semibold text-muted"
+                  >Pagar servicios</span
+                >
+              </div>
+            }
+            @case ('scan') {
+              <div
+                class="scene flex flex-1 flex-col items-center justify-center gap-3 bg-[#1b1e1d]"
+              >
+                <span class="relative aspect-square w-[84%]">
+                  <span
+                    class="absolute top-0 left-0 size-5 rounded-tl-lg border-t-[3px] border-l-[3px] border-white"
+                  ></span>
+                  <span
+                    class="absolute top-0 right-0 size-5 rounded-tr-lg border-t-[3px] border-r-[3px] border-white"
+                  ></span>
+                  <span
+                    class="absolute bottom-0 left-0 size-5 rounded-bl-lg border-b-[3px] border-l-[3px] border-white"
+                  ></span>
+                  <span
+                    class="absolute right-0 bottom-0 size-5 rounded-br-lg border-r-[3px] border-b-[3px] border-white"
+                  ></span>
+                  <span
+                    class="absolute inset-[9%] overflow-hidden rounded-[10px] bg-white p-[6%] shadow-[0_0_28px_rgba(94,242,182,0.25)]"
+                  >
+                    <app-qr-code
+                      class="block size-full"
+                      [text]="demoQr"
+                      [logoName]="businessName()"
+                    />
+                  </span>
+                  <span class="scanline"></span>
+                </span>
+                <span class="text-[10px] font-bold text-white">Escaneando…</span>
+              </div>
+            }
+            @case ('notify') {
+              <div class="scene relative flex flex-1 flex-col bg-[#1b1e1d] px-2.5 pt-9">
+                <span class="slidein flex flex-col gap-0.5 rounded-xl bg-white/95 p-2.5 shadow-lg">
+                  <span class="text-[8px] font-bold text-muted uppercase">Tu banco · ahora</span>
+                  <span class="text-[11px] font-extrabold">Solicitud de cobro CoDi</span>
+                  <span class="text-[10px]"
+                    >{{ money() ?? 'Toca para revisar'
+                    }}{{ businessName() ? ' · ' + businessName() : '' }}</span
+                  >
+                </span>
+                <span
+                  class="mt-auto mb-6 self-center text-2xl font-light text-white/80 tabular-nums"
+                  >12:30</span
+                >
+              </div>
+            }
+            @case ('chat') {
+              <div class="scene flex flex-1 flex-col gap-2 bg-[#ece5dd] px-2.5 pt-9">
+                <span
+                  class="max-w-[85%] rounded-lg rounded-tl-none bg-white p-2 text-[9px] leading-snug shadow-sm"
+                >
+                  Hola, aquí está tu link para pagar {{ money() ?? '' }}
+                </span>
+                <span
+                  class="tap relative max-w-[85%] rounded-lg rounded-tl-none bg-white p-2 text-[9px] font-bold text-[#1f6fd1] underline shadow-sm"
+                >
+                  pay.pey.mx/…
+                  <span class="finger right-1 bottom-0"></span>
+                </span>
+              </div>
+            }
+            @case ('methods') {
+              <div class="scene flex flex-1 flex-col gap-2 px-3 pt-9">
+                <span class="text-[11px] font-extrabold">¿Cómo quieres pagar?</span>
+                <span
+                  class="tap relative flex h-11 items-center gap-2 rounded-xl bg-mint px-2.5 text-[11px] font-extrabold"
+                >
+                  CoDi
+                  <span class="finger right-3 bottom-1"></span>
+                </span>
+                <span
+                  class="flex h-11 items-center rounded-xl bg-[#f4f6f5] px-2.5 text-[11px] font-bold"
+                  >Tarjeta</span
+                >
+              </div>
+            }
+            @case ('confirm') {
+              <div class="scene flex flex-1 flex-col items-center gap-1.5 px-3 pt-10 text-center">
+                <span class="text-[9px] font-bold tracking-[0.1em] text-muted uppercase"
+                  >Pagar con CoDi</span
+                >
+                <span
+                  class="text-[22px] leading-none font-extrabold tracking-[-0.04em] tabular-nums"
+                  >{{ money() ?? '$•••' }}</span
+                >
+                @if (businessName()) {
+                  <span class="text-[10px] font-semibold text-muted">a {{ businessName() }}</span>
+                }
+                <span class="my-1 h-px w-full bg-[#eef0ee]"></span>
+                <span class="w-full text-left text-[9px] text-muted">Sin comisión</span>
+                <span
+                  class="tap relative mt-auto mb-5 flex h-9 w-full items-center justify-center rounded-xl bg-ink text-[11px] font-bold text-white"
+                >
+                  Confirmar
+                  <span class="finger right-6 bottom-0"></span>
+                </span>
+              </div>
+            }
+            @default {
+              <div class="scene flex flex-1 flex-col items-center justify-center gap-2 bg-mint">
+                <span class="flex size-14 items-center justify-center rounded-full bg-white">
+                  <svg
+                    class="size-8"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#0b0d0c"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M5 12l5 5L20 7" />
+                  </svg>
+                </span>
+                <span class="text-sm font-extrabold">¡Listo!</span>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    <div class="flex min-w-0 flex-1 flex-col gap-2" [class.w-full]="compact()">
+      <span class="flex items-center justify-between gap-2">
+        <span
+          class="font-extrabold tracking-[-0.03em]"
+          [class]="compact() ? 'text-xl' : 'text-2xl'"
+        >
+          Paga en {{ steps().length }} pasos
+        </span>
+        @if (canSpeak && !display()) {
+          <button
+            type="button"
+            (click)="toggleVoice()"
+            [attr.aria-pressed]="voiceOn()"
+            class="flex flex-none cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition"
+            [class]="voiceOn() ? 'bg-[#dcfbee] text-forest' : 'bg-soft text-muted'"
+          >
+            <svg
+              class="size-3.5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              @if (voiceOn()) {
+                <path d="M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+              } @else {
+                <path d="M11 5L6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6" />
+              }
+            </svg>
+            {{ voiceOn() ? 'En voz alta' : 'Sin voz' }}
+          </button>
+        }
+      </span>
+      @if (voiceBlocked() && voiceOn() && !display()) {
+        <button
+          type="button"
+          (click)="unlockVoice()"
+          class="cursor-pointer self-start rounded-full bg-[#fff4dc] px-3 py-1.5 text-xs font-bold text-[#8a5a00]"
+        >
+          Toca aquí para oír la voz
+        </button>
+      }
+
+      <ol class="flex flex-col gap-2" aria-live="polite">
+        @for (step of steps(); track step.title; let i = $index) {
+          @let active = i === index() && !finished();
+          <li>
+            <button
+              type="button"
+              (click)="goTo(i)"
+              [disabled]="display()"
+              [attr.aria-current]="active ? 'step' : null"
+              class="relative flex w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-[22px] px-4 py-3.5 text-left transition disabled:cursor-default"
+              [class]="
+                active
+                  ? 'bg-ink text-white'
+                  : i < index() || finished()
+                    ? 'bg-[#f6f6f6] text-muted'
+                    : 'bg-[#f6f6f6] text-ink'
+              "
+            >
+              <span
+                class="flex size-11 flex-none items-center justify-center rounded-full text-xl font-extrabold"
+                [class]="active ? 'bg-mint text-ink' : 'bg-white'"
+              >
+                @if (i < index() || finished()) {
+                  <svg
+                    class="size-5 text-forest"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12l5 5L20 7" />
+                  </svg>
+                } @else {
+                  {{ i + 1 }}
+                }
+              </span>
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span
+                  class="font-extrabold tracking-[-0.01em]"
+                  [class]="compact() ? 'text-base' : 'text-lg'"
+                  >{{ step.title }}</span
+                >
+                <span
+                  class="text-[13px] leading-snug"
+                  [class]="active ? 'text-mute-dark' : 'text-muted'"
+                  >{{ step.hint }}</span
+                >
+              </span>
+              @if (active && playing()) {
+                @for (t of [tick()]; track t) {
+                  <span
+                    class="fill absolute bottom-0 left-0 h-[3px] bg-mint"
+                    [style.animation-duration.ms]="stepMs()"
+                  ></span>
+                }
+              }
+            </button>
+          </li>
+        }
+      </ol>
+
+      @if (!display()) {
+        <div class="mt-1 flex items-center gap-2">
+          <button
+            type="button"
+            (click)="back()"
+            [disabled]="index() === 0 && !finished()"
+            aria-label="Paso anterior"
+            class="ctl"
+          >
+            <svg
+              class="size-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <button type="button" (click)="toggle()" class="ctl flex-1 gap-2 px-4 text-sm font-bold">
+            @if (finished()) {
+              <svg
+                class="size-[18px]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
+              </svg>
+              Repetir
+            } @else if (playing()) {
+              <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1" />
+                <rect x="14" y="5" width="4" height="14" rx="1" />
+              </svg>
+              Pausar
+            } @else {
+              <svg class="size-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7 5v14l12-7z" />
+              </svg>
+              Seguir
+            }
+          </button>
+          <button
+            type="button"
+            (click)="next()"
+            [disabled]="finished()"
+            aria-label="Paso siguiente"
+            class="ctl"
+          >
+            <svg
+              class="size-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            (click)="closed.emit()"
+            class="ctl px-4 text-sm font-bold whitespace-nowrap"
+          >
+            {{ closeLabel() }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+}

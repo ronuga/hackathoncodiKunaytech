@@ -1,0 +1,264 @@
+<div
+  class="fixed inset-0 z-30 overflow-y-auto bg-white lg:static lg:z-auto lg:overflow-visible lg:bg-transparent"
+>
+  <div
+    class="mx-auto flex min-h-full max-w-xl flex-col px-6 pt-12 pb-10 lg:min-h-0 lg:max-w-none lg:px-10 lg:pt-4"
+  >
+    <header class="flex items-center justify-between lg:hidden">
+      <a
+        routerLink="/dashboard"
+        aria-label="Cerrar"
+        class="flex size-11 items-center justify-center rounded-full bg-soft"
+      >
+        <svg
+          class="size-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </a>
+      <h1 class="text-[17px] font-bold">Tus perfiles</h1>
+      <span class="w-11"></span>
+    </header>
+    <h1 class="hidden text-[26px] font-bold tracking-[-0.03em] lg:block">Tus perfiles</h1>
+
+    <p class="mx-1 mt-[22px] text-[15px] leading-[1.45] text-muted lg:mx-0 lg:mt-1.5 lg:max-w-2xl">
+      Usa Cobra como persona o cambia a uno de tus negocios. Cada perfil tiene su nombre, su logo y
+      su QR, y todos depositan a la cuenta que elijas.
+    </p>
+
+    @if (error()) {
+      <p
+        role="alert"
+        class="mt-4 rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+      >
+        {{ error() }}
+      </p>
+    }
+
+    <div
+      class="mt-[18px] grid grid-cols-[minmax(0,1fr)] gap-[30px] lg:mt-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-5"
+    >
+      <section
+        aria-label="Perfiles"
+        class="flex flex-col gap-2.5 lg:rounded-3xl lg:bg-white lg:p-5 lg:ring-[1.5px] lg:ring-[#eef0ee]"
+      >
+        <h2
+          class="mb-1 hidden text-xs font-semibold tracking-[0.1em] text-muted uppercase lg:block"
+        >
+          Cobrar como
+        </h2>
+        @if (!loaded()) {
+          @for (i of [1, 2]; track i) {
+            <div class="h-[82px] animate-pulse rounded-[22px] bg-soft"></div>
+          }
+        } @else {
+          @for (card of cards(); track card.id) {
+            <div
+              class="flex items-center gap-3.5 rounded-[22px] border-[1.5px] py-3 pr-3 pl-3 transition"
+              [class]="
+                card.id === activeId() ? 'border-ink' : 'border-[#e4e8e6] hover:border-[#c4c9c5]'
+              "
+            >
+              <button
+                type="button"
+                (click)="choose(card.id)"
+                [disabled]="switching() !== null"
+                [attr.aria-current]="card.id === activeId() ? 'true' : null"
+                class="flex min-w-0 flex-1 cursor-pointer items-center gap-3.5 text-left disabled:cursor-wait"
+              >
+                <app-profile-badge [business]="card.business" [size]="56" />
+                <span class="flex min-w-0 flex-col gap-[3px]">
+                  <span class="truncate text-base font-bold">{{ card.name }}</span>
+                  <span class="truncate text-[13px] text-muted">
+                    @if (card.business && card.business.role !== 'owner') {
+                      {{ roleLabel[card.business.role] }} · {{ card.business.caja }}
+                    } @else {
+                      {{ card.business ? 'Negocio' : 'Personal' }}
+                      @if (accountLabel()) {
+                        · {{ card.business ? 'llega a' : '' }} {{ accountLabel() }}
+                      }
+                    }
+                  </span>
+                </span>
+              </button>
+              @if (card.id === activeId()) {
+                <span
+                  class="flex-none rounded-full bg-[#dcfbee] px-2.5 py-1 text-xs font-bold text-forest"
+                  >Activo</span
+                >
+              }
+              @if (card.business && card.business.role !== 'cashier') {
+                <a
+                  [routerLink]="['/negocios', card.id]"
+                  [attr.aria-label]="'Editar ' + card.name"
+                  class="flex size-10 flex-none items-center justify-center rounded-full text-muted transition hover:bg-soft hover:text-ink"
+                >
+                  <svg
+                    class="size-[18px]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                  </svg>
+                </a>
+              }
+            </div>
+          }
+        }
+        @for (inv of invitations(); track inv.id) {
+          <a
+            [routerLink]="['/invitacion', inv.id]"
+            class="flex items-center gap-3 rounded-[22px] bg-[#dcfbee] p-3.5"
+          >
+            <span
+              class="flex size-12 flex-none items-center justify-center rounded-2xl bg-white text-forest"
+            >
+              <svg
+                class="size-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h16v12H4zM4 7l8 6 8-6" />
+              </svg>
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="truncate text-[15px] font-bold">{{ inv.business.name }} te invitó</span>
+              <span class="truncate text-[13px] text-[#1a3d2f]"
+                >{{ roleLabel[inv.role] }} · {{ inv.caja }} · de {{ inv.invitedBy }}</span
+              >
+            </span>
+            <span class="flex-none text-sm font-bold">Ver</span>
+          </a>
+        }
+        @if (user()) {
+          <form
+            (submit)="$event.preventDefault(); join()"
+            class="flex flex-col gap-2 rounded-[22px] border-[1.5px] border-[#e4e8e6] p-3.5"
+          >
+            <label for="business-code" class="text-[13px] font-semibold text-muted"
+              >¿Trabajas en un negocio? Escribe su ID para unirte</label
+            >
+            <span class="flex gap-2">
+              <input
+                id="business-code"
+                type="text"
+                autocomplete="off"
+                placeholder="NEG-7K4Q2X"
+                [value]="code()"
+                (input)="onCode($event)"
+                class="h-12 min-w-0 flex-1 rounded-[14px] border-[1.5px] border-line px-3.5 text-[15px] font-bold tracking-[0.06em] outline-none focus:border-ink"
+              />
+              <button
+                type="submit"
+                [disabled]="!code() || joining()"
+                class="h-12 flex-none cursor-pointer rounded-[14px] bg-ink px-4 text-sm font-bold text-white disabled:opacity-40"
+              >
+                {{ joining() ? 'Enviando…' : 'Pedir unirme' }}
+              </button>
+            </span>
+            @if (joinMessage(); as m) {
+              <span
+                [attr.role]="m.ok ? 'status' : 'alert'"
+                class="text-[13px] font-semibold"
+                [class]="m.ok ? 'text-forest' : 'text-[#a8322a]'"
+                >{{ m.text }}</span
+              >
+            }
+          </form>
+          <a
+            routerLink="/negocios/nuevo"
+            class="flex h-16 items-center justify-center gap-2 rounded-[20px] border-[1.5px] border-dashed border-[#c4c9c5] text-[15px] font-bold transition hover:bg-soft"
+          >
+            <svg
+              class="size-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Abrir un negocio
+          </a>
+        }
+      </section>
+
+      <section
+        class="flex flex-col gap-2.5 lg:rounded-3xl lg:bg-white lg:p-5 lg:ring-[1.5px] lg:ring-[#eef0ee]"
+      >
+        <h2
+          class="mx-1 text-[13px] font-semibold tracking-[0.1em] text-muted uppercase lg:mx-0 lg:text-xs"
+        >
+          Cuenta que recibe tus cobros
+        </h2>
+        <div class="rounded-[20px] bg-[#f6f6f6] p-1.5">
+          @if (account()?.connected) {
+            <div class="flex items-center gap-3 rounded-2xl bg-white p-3">
+              <span
+                class="flex size-10 flex-none items-center justify-center rounded-xl bg-[#dcfbee] text-forest"
+              >
+                <svg
+                  class="size-[18px]"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z" />
+                </svg>
+              </span>
+              <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="text-[15px] font-bold">{{ account()?.alias }}</span>
+                <span class="text-[13px] text-muted"
+                  >Conectada con Pey{{ account()?.last4 ? ' · ••' + account()?.last4 : '' }}</span
+                >
+              </span>
+              <span
+                class="flex-none text-xs font-bold"
+                [class]="account()?.verified ? 'text-forest' : 'text-[#8a5a00]'"
+              >
+                {{ account()?.verified ? 'Llave activa' : 'Sin verificar' }}
+              </span>
+            </div>
+            <a routerLink="/cuenta" class="flex h-12 items-center px-3.5 text-sm font-semibold"
+              >Cambiar llave de Pey</a
+            >
+          } @else {
+            <div class="flex flex-col gap-1 rounded-2xl bg-white p-3.5">
+              <span class="text-[15px] font-bold">Aún no conectas tu cuenta</span>
+              <span class="text-[13px] leading-snug text-muted"
+                >Conecta tu llave de Pey para que tus perfiles puedan cobrar.</span
+              >
+            </div>
+            @if (user()) {
+              <a routerLink="/cuenta" class="flex h-12 items-center px-3.5 text-sm font-bold"
+                >Conectar cuenta Pey →</a
+              >
+            }
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

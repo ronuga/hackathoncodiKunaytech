@@ -1,0 +1,948 @@
+@let b = business();
+
+<div class="mx-auto flex max-w-xl flex-col gap-4 px-6 pt-12 pb-8 lg:hidden">
+  <header class="flex items-center gap-3">
+    <a
+      routerLink="/perfiles"
+      [attr.aria-label]="'Cambiar de perfil: ' + b.name"
+      class="flex min-w-0 flex-1 items-center gap-3"
+    >
+      <app-profile-badge [business]="b" [size]="48" />
+      <span class="flex min-w-0 flex-col gap-px">
+        <span class="flex items-center gap-1.5 text-xl font-bold tracking-[-0.02em]">
+          <span class="truncate">{{ b.name }}</span>
+          <svg
+            class="size-4 flex-none"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path [attr.d]="icons.chevron" />
+          </svg>
+        </span>
+        <span class="truncate text-[13px] text-muted">
+          @if (manages()) {
+            {{ b.role === 'owner' ? 'Negocio' : roleLabel[b.role] }}
+            @if (b.role === 'owner' && account()?.connected) {
+              · llega a {{ account()?.alias }}{{ account()?.last4 ? ' ••' + account()?.last4 : '' }}
+            }
+          } @else {
+            {{ roleLabel[b.role] }} · {{ b.caja }}
+          }
+        </span>
+      </span>
+    </a>
+    <a
+      routerLink="/avisos"
+      aria-label="Avisos"
+      class="flex size-11 flex-none items-center justify-center rounded-full bg-[#f4f6f5]"
+    >
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path [attr.d]="icons.bell" />
+      </svg>
+    </a>
+  </header>
+
+  <section
+    aria-label="Ventas de hoy"
+    class="flex flex-col gap-4 rounded-[28px] bg-ink p-5 text-[#f2f4f3]"
+  >
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex flex-col gap-2">
+        <span class="text-xs font-semibold tracking-[0.1em] text-mute-dark uppercase"
+          >Vendido hoy</span
+        >
+        <span class="flex items-baseline gap-1">
+          <span class="text-[50px] leading-[0.95] font-bold tracking-[-0.05em] tabular-nums">{{
+            soldToday().int
+          }}</span>
+          <span class="text-2xl font-semibold text-mute-dark">{{ soldToday().dec }}</span>
+        </span>
+        <span class="text-[13px] text-[#c9d0cc]">{{ todaySummary() }}</span>
+        @if (yesterdaySummary(); as yesterday) {
+          <span class="text-[13px] text-[#c9d0cc]">{{ yesterday }}</span>
+        }
+      </div>
+      <span class="flex size-[76px] flex-none items-center justify-center rounded-2xl bg-white">
+        <app-profile-badge [business]="b" [size]="60" />
+      </span>
+    </div>
+    <a
+      routerLink="/cobrar"
+      [queryParams]="{ volver: '/negocios/' + b.id + '/inicio' }"
+      class="flex h-[58px] items-center justify-center gap-2.5 rounded-[18px] bg-mint text-[17px] font-bold text-ink"
+    >
+      <svg
+        class="size-5"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path [attr.d]="icons.charge" />
+      </svg>
+      Cobrar
+    </a>
+    <div class="grid grid-cols-4 gap-1.5">
+      <ng-container *ngTemplateOutlet="quick; context: { mobile: true }" />
+    </div>
+  </section>
+
+  @if (isOwner() && !setupDone()) {
+    <app-setup-steps [steps]="setupSteps()" [businessName]="b.name" />
+  }
+
+  <section aria-label="Te deben" class="flex flex-col gap-2">
+    <div class="flex items-center justify-between">
+      <h2 class="text-[19px] font-bold tracking-[-0.02em]">Te deben</h2>
+      <span class="text-[15px] font-bold tabular-nums">{{ owedTotal() }}</span>
+    </div>
+    @for (item of owed(); track item.id) {
+      <a
+        [routerLink]="['/movimientos', item.id]"
+        [queryParams]="{ volver: '/negocios/' + b.id + '/inicio' }"
+        class="flex items-center gap-3 rounded-[20px] bg-[#f6f6f6] px-4 py-3.5"
+      >
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate text-[15px] font-bold">{{ item.who }}</span>
+            @if (item.catalog) {
+              <span
+                class="flex-none rounded-full bg-[#dcfbee] px-2 py-0.5 text-[10px] font-bold text-forest"
+                >Catálogo</span
+              >
+            }
+          </span>
+          <span
+            class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted"
+          >
+            <span class="inline-flex min-w-0 items-center gap-1">
+              <svg
+                class="size-3.5 flex-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path [attr.d]="item.methodIcon" />
+              </svg>
+              <span class="truncate">{{ item.method }}</span>
+            </span>
+            <span class="text-[#c4c9c5]" aria-hidden="true">·</span>
+            <span class="inline-flex min-w-0 items-center gap-1">
+              <svg
+                class="size-3.5 flex-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path [attr.d]="clockIcon" />
+              </svg>
+              <span class="truncate">{{ item.expires }}</span>
+            </span>
+          </span>
+        </span>
+        <span class="text-[15px] font-bold tabular-nums">{{ item.amount }}</span>
+      </a>
+    } @empty {
+      <p class="rounded-[20px] bg-[#f6f6f6] px-4 py-3.5 text-sm text-muted">
+        Nadie le debe a {{ b.name }}.
+      </p>
+    }
+  </section>
+
+  <section aria-label="Ventas" class="flex flex-col">
+    <div class="mb-1 flex items-center justify-between">
+      <h2 class="text-[19px] font-bold tracking-[-0.02em]">Ventas</h2>
+      <a
+        routerLink="/movimientos"
+        [queryParams]="{ volver: '/negocios/' + b.id + '/inicio' }"
+        class="text-sm font-semibold text-muted"
+        >Ver todo</a
+      >
+    </div>
+    @for (sale of sales().slice(0, 3); track sale.id) {
+      <a
+        [routerLink]="['/movimientos', sale.id]"
+        [queryParams]="{ volver: '/negocios/' + b.id + '/inicio' }"
+        class="flex items-center gap-3 border-b border-[#eef0ee] py-2.5 last:border-b-0"
+      >
+        <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="truncate text-[15px] font-bold">{{ sale.who }}</span>
+            @if (sale.customerId) {
+              <span
+                class="flex-none rounded-full bg-soft px-2 py-0.5 text-[10px] font-bold tracking-[0.02em] text-muted"
+                >{{ sale.customerId }}</span
+              >
+            }
+            @if (sale.catalog) {
+              <span
+                class="flex-none rounded-full bg-[#dcfbee] px-2 py-0.5 text-[10px] font-bold tracking-[0.02em] text-forest"
+                >Catálogo</span
+              >
+            }
+          </span>
+          <span class="truncate text-[13px] text-muted">{{ sale.sub }}</span>
+        </span>
+        <span class="flex flex-none flex-col items-end gap-1">
+          <span
+            class="text-[15px] font-bold tabular-nums"
+            [class]="sale.struck ? 'text-muted line-through' : ''"
+            >{{ sale.amount }}</span
+          >
+          <span
+            class="rounded-full px-2 py-[3px] text-[11px] font-bold"
+            [class]="statusBadge[sale.status]"
+            >{{ statusLabel[sale.status] }}</span
+          >
+        </span>
+      </a>
+    } @empty {
+      <ng-container *ngTemplateOutlet="noSales" />
+    }
+  </section>
+
+  <section aria-label="Herramientas" class="flex flex-col gap-2.5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-[19px] font-bold tracking-[-0.02em]">Herramientas</h2>
+    </div>
+    <div class="grid grid-cols-2 gap-2.5">
+      @for (tool of tools(); track tool.path) {
+        @if (tool.only !== 'web') {
+          <a
+            [routerLink]="tool.path"
+            style="min-height: 128px; padding: 16px; gap: 12px"
+            class="relative flex flex-col justify-between rounded-[22px]"
+            [class]="
+              tool.featured
+                ? 'bg-ink text-white'
+                : tool.badge !== undefined
+                  ? 'bg-[#dcfbee] text-ink'
+                  : 'bg-[#f6f6f6] text-ink'
+            "
+          >
+            @if (tool.badge) {
+              <span
+                class="absolute top-2.5 right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-extrabold text-mint"
+                [attr.aria-label]="tool.badge + ' solicitudes nuevas'"
+                >{{ tool.badge }}</span
+              >
+            }
+            @if (tool.soon) {
+              <span
+                class="absolute top-4 right-3 rounded-full px-2 py-1 text-[10px] font-bold whitespace-nowrap"
+                [class]="tool.featured ? 'bg-[#2a302d] text-mint' : 'bg-white text-muted'"
+                >Muy pronto</span
+              >
+            }
+            <span
+              style="width: 42px; height: 42px"
+              class="flex items-center justify-center rounded-xl"
+              [class]="tool.featured ? 'bg-mint text-ink' : 'bg-white'"
+            >
+              <svg
+                style="width: 21px; height: 21px"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path [attr.d]="tool.icon" />
+              </svg>
+            </span>
+            <span class="flex flex-col gap-1">
+              <span style="font-size: 16px" class="leading-tight font-bold">{{ tool.label }}</span>
+              @if (tool.hint) {
+                <span
+                  style="font-size: 12px"
+                  class="leading-snug"
+                  [class]="tool.featured ? 'text-mute-dark' : 'text-muted'"
+                  >{{ tool.hint }}</span
+                >
+              }
+            </span>
+          </a>
+        }
+      }
+    </div>
+  </section>
+</div>
+
+<div class="hidden flex-col gap-5 px-10 pt-6 pb-10 lg:flex">
+  <div class="grid grid-cols-[minmax(0,2fr)_minmax(280px,1fr)] items-start gap-5">
+    <div class="flex min-w-0 flex-col gap-5">
+      <section
+        aria-label="Ventas de hoy"
+        class="flex flex-col gap-6 rounded-[28px] bg-ink p-[26px] text-[#f2f4f3]"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-5">
+          <div class="flex min-w-0 flex-col gap-2">
+            <span class="truncate text-xs font-semibold tracking-[0.1em] text-mute-dark uppercase"
+              >{{ b.name }} · vendido hoy</span
+            >
+            <span class="flex items-baseline gap-1">
+              <span class="text-[64px] leading-[0.95] font-bold tracking-[-0.05em] tabular-nums">{{
+                soldToday().int
+              }}</span>
+              <span class="text-[28px] font-semibold text-mute-dark">{{ soldToday().dec }}</span>
+            </span>
+            <span class="text-sm text-[#c9d0cc]">
+              {{ todaySummary() }}
+              @if (b.role === 'owner' && account()?.connected) {
+                · llega a {{ account()?.alias
+                }}{{ account()?.last4 ? ' ••' + account()?.last4 : '' }}
+              } @else if (b.caja) {
+                · {{ b.caja }}
+              }
+            </span>
+            @if (yesterdaySummary(); as yesterday) {
+              <span class="text-sm text-[#c9d0cc]">{{ yesterday }}</span>
+            }
+          </div>
+          <span
+            class="flex size-[121px] flex-none items-center justify-center rounded-[22px] bg-white"
+          >
+            <app-profile-badge [business]="b" [size]="96" />
+          </span>
+        </div>
+        <div class="flex gap-2">
+          <a
+            routerLink="/cobrar"
+            [queryParams]="{ volver: '/negocios/' + b.id + '/inicio' }"
+            class="flex h-[76px] flex-[1.4] items-center justify-center gap-2.5 rounded-[18px] bg-mint text-[19px] font-bold text-ink transition hover:brightness-95"
+          >
+            <svg
+              class="size-[22px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path [attr.d]="icons.charge" />
+            </svg>
+            Cobrar
+          </a>
+          <div class="grid flex-[3] grid-cols-4 gap-2">
+            <ng-container *ngTemplateOutlet="quick; context: { mobile: false }" />
+          </div>
+        </div>
+      </section>
+
+      @if (isOwner() && !setupDone()) {
+        <app-setup-steps [steps]="setupSteps()" [businessName]="b.name" />
+      }
+
+      <section
+        aria-label="Ventas"
+        class="flex flex-col gap-1.5 rounded-3xl bg-white p-5 ring-[1.5px] ring-[#eef0ee]"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="truncate text-[19px] font-bold tracking-[-0.02em]">Ventas de {{ b.name }}</h2>
+          <a
+            routerLink="/movimientos"
+            [queryParams]="{ volver: '/negocios/' + b.id + '/inicio' }"
+            class="flex-none text-sm font-semibold text-muted"
+            >Ver todo</a
+          >
+        </div>
+        @if (sales().length) {
+          <ul class="mt-1.5 flex flex-col">
+            @for (sale of sales().slice(0, 5); track sale.id) {
+              <li class="border-t border-[#eef0ee]">
+                <a
+                  [routerLink]="['/movimientos', sale.id]"
+                  [queryParams]="{ volver: '/negocios/' + b.id + '/inicio' }"
+                  class="flex items-center gap-3 py-3"
+                >
+                  <span
+                    class="flex size-11 flex-none items-center justify-center rounded-[13px] bg-[#f6f6f6]"
+                  >
+                    <svg
+                      class="size-5"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        [attr.d]="
+                          sale.method === 'push'
+                            ? phoneIcon
+                            : sale.method === 'link'
+                              ? icons.link
+                              : icons.qr
+                        "
+                      />
+                    </svg>
+                  </span>
+                  <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span class="flex min-w-0 items-center gap-2">
+                      <span class="truncate text-[15px] font-bold">{{ sale.who }}</span>
+                      @if (sale.customerId) {
+                        <span
+                          class="flex-none rounded-full bg-soft px-2 py-0.5 text-[10px] font-bold tracking-[0.02em] text-muted"
+                          >{{ sale.customerId }}</span
+                        >
+                      }
+                      @if (sale.catalog) {
+                        <span
+                          class="flex-none rounded-full bg-[#dcfbee] px-2 py-0.5 text-[10px] font-bold tracking-[0.02em] text-forest"
+                          >Catálogo</span
+                        >
+                      }
+                    </span>
+                    <span class="truncate text-[13px] text-muted">{{ sale.sub }}</span>
+                  </span>
+                  <span class="w-[130px] flex-none text-[13px] text-muted">{{
+                    methodLabel[sale.method]
+                  }}</span>
+                  <span class="flex flex-none flex-col items-end gap-1">
+                    <span
+                      class="text-[15px] font-bold tabular-nums"
+                      [class]="sale.struck ? 'text-muted line-through' : ''"
+                      >{{ sale.amount }}</span
+                    >
+                    <span
+                      class="rounded-full px-2 py-[3px] text-[11px] font-bold"
+                      [class]="statusBadge[sale.status]"
+                      >{{ statusLabel[sale.status] }}</span
+                    >
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <ng-container *ngTemplateOutlet="noSales" />
+        }
+      </section>
+    </div>
+    <div class="flex flex-col gap-5">
+      <section
+        aria-label="Pantalla de caja"
+        class="flex flex-col gap-2.5 rounded-3xl bg-[#dcfbee] p-5 text-[#1a3d2f]"
+      >
+        <span class="flex items-center justify-between gap-2.5">
+          <span class="text-xs font-semibold tracking-[0.1em] uppercase">Pantalla de caja</span>
+          <span class="flex items-center gap-1.5 text-[13px] font-bold">
+            <span
+              class="size-2 rounded-full"
+              [class]="screenActive() ? 'animate-pulse bg-forest' : 'bg-[#9fb8ac]'"
+            ></span>
+            {{ screenActive() ? 'Activa' : 'Cerrada' }}
+          </span>
+        </span>
+        <span class="text-[17px] leading-snug font-bold text-ink"
+          >Tu cliente ve el QR con el logo de {{ b.name }} y el paso a paso con voz.</span
+        >
+        <button
+          type="button"
+          (click)="openScreen()"
+          class="mt-1 flex h-11 cursor-pointer items-center justify-center rounded-[14px] bg-ink text-sm font-bold text-white"
+        >
+          {{ screenActive() ? 'Ir a la pantalla del cliente' : 'Abrir pantalla del cliente' }}
+        </button>
+      </section>
+      <section
+        aria-label="Tu negocio"
+        class="flex flex-1 flex-col gap-3 rounded-3xl bg-white p-5 ring-[1.5px] ring-[#eef0ee]"
+      >
+        <div class="flex items-center gap-3">
+          <app-profile-badge [business]="b" [size]="52" />
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <span class="truncate text-[17px] font-bold">{{ b.name }}</span>
+            <span class="text-[13px] text-muted">
+              @if (businessCode(); as code) {
+                ID <span class="font-bold tracking-[0.04em] text-ink">{{ code }}</span>
+              } @else {
+                {{ roleLabel[b.role] }} · {{ b.caja }}
+              }
+            </span>
+          </span>
+        </div>
+        <div class="grid gap-2" [class]="manages() ? 'grid-cols-2' : 'grid-cols-1'">
+          @if (manages()) {
+            <a
+              [routerLink]="['/negocios', b.id]"
+              class="flex h-11 items-center justify-center gap-1.5 rounded-[14px] bg-[#f4f6f5] text-sm font-bold"
+            >
+              <svg
+                class="size-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+              </svg>
+              Editar
+            </a>
+          }
+        </div>
+        @if (manages()) {
+          <a
+            [routerLink]="['/negocios', b.id, 'equipo']"
+            class="flex items-center gap-3 border-t border-[#eef0ee] pt-3"
+          >
+            <span class="flex flex-none" aria-hidden="true">
+              @for (initials of teamInitials(); track $index) {
+                <span
+                  class="flex size-[34px] items-center justify-center rounded-full text-[11px] font-extrabold ring-2 ring-white"
+                  [class]="
+                    [
+                      'bg-[#dcfbee] text-forest',
+                      'bg-[#e8eefc] text-[#2f4fa8]',
+                      'bg-[#fdf0dc] text-[#8a5a00]',
+                      'bg-[#f3e8fc] text-[#6b2fa8]',
+                    ][$index] + ($index ? ' -ml-2' : '')
+                  "
+                  >{{ initials }}</span
+                >
+              }
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col gap-px">
+              <span class="text-[15px] font-bold">Tu equipo</span>
+              <span class="truncate text-xs text-muted">
+                @if (team(); as t) {
+                  {{ t.members.length }} {{ t.members.length === 1 ? 'persona' : 'personas' }}
+                  @if (t.requests.length) {
+                    ·
+                    <span class="font-bold text-forest"
+                      >{{ t.requests.length }}
+                      {{ t.requests.length === 1 ? 'solicitud nueva' : 'solicitudes nuevas' }}</span
+                    >
+                  }
+                } @else {
+                  Invita a tus cajeros con su Google
+                }
+              </span>
+            </span>
+            <svg
+              class="size-4 flex-none"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </a>
+        }
+        @if (isOwner()) {
+          <button
+            type="button"
+            (click)="openSecurity()"
+            class="flex items-center gap-3 border-t border-[#eef0ee] pt-3 text-left"
+          >
+            <span class="flex size-9 flex-none items-center justify-center rounded-xl bg-[#f4f6f5]">
+              <svg
+                class="size-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path [attr.d]="icons.shield" />
+              </svg>
+            </span>
+            <span class="flex min-w-0 flex-1 flex-col gap-px">
+              <span class="text-[15px] font-bold">Seguridad del ID</span>
+              <span class="truncate text-xs text-muted">Rotar el ID y revocar el equipo</span>
+            </span>
+            <svg
+              class="size-4 flex-none"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </button>
+        }
+        @if (securityNotice(); as notice) {
+          <p class="rounded-[14px] bg-[#dcfbee] px-3 py-2 text-xs font-semibold text-forest">
+            {{ notice }}
+          </p>
+        }
+      </section>
+      <section
+        aria-label="Te deben"
+        class="flex flex-col gap-1 rounded-3xl bg-white p-5 ring-[1.5px] ring-[#eef0ee]"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="text-[19px] font-bold tracking-[-0.02em]">Te deben</h2>
+          <span class="text-[19px] font-bold tabular-nums">{{ owedTotal() }}</span>
+        </div>
+        @for (item of owed(); track item.id) {
+          <div class="mt-1.5 flex items-center gap-2.5 border-t border-[#eef0ee] py-2.5">
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="flex min-w-0 items-center gap-2">
+                <span class="truncate text-sm font-bold">{{ item.who }}</span>
+                @if (item.catalog) {
+                  <span
+                    class="flex-none rounded-full bg-[#dcfbee] px-2 py-0.5 text-[10px] font-bold text-forest"
+                    >Catálogo</span
+                  >
+                }
+              </span>
+              <span
+                class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted"
+              >
+                <span class="inline-flex min-w-0 items-center gap-1">
+                  <svg
+                    class="size-3.5 flex-none"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path [attr.d]="item.methodIcon" />
+                  </svg>
+                  <span class="truncate">{{ item.method }}</span>
+                </span>
+                <span class="text-[#c4c9c5]" aria-hidden="true">·</span>
+                <span class="inline-flex min-w-0 items-center gap-1">
+                  <svg
+                    class="size-3.5 flex-none"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path [attr.d]="clockIcon" />
+                  </svg>
+                  <span class="truncate">{{ item.expires }}</span>
+                </span>
+              </span>
+            </span>
+            <span class="text-[15px] font-bold tabular-nums">{{ item.amount }}</span>
+            <a
+              [routerLink]="['/movimientos', item.id]"
+              [queryParams]="{ volver: '/negocios/' + b.id + '/inicio' }"
+              class="flex h-11 flex-none items-center rounded-xl bg-ink px-3 text-[13px] font-semibold text-white"
+              >Mostrar</a
+            >
+          </div>
+        } @empty {
+          <p class="mt-1.5 border-t border-[#eef0ee] pt-3 text-sm text-muted">
+            Nadie le debe a {{ b.name }}.
+          </p>
+        }
+      </section>
+      <section
+        aria-label="Esta semana"
+        class="flex flex-col gap-2.5 rounded-3xl bg-white p-5 ring-[1.5px] ring-[#eef0ee]"
+      >
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold tracking-[0.1em] text-muted uppercase"
+            >Esta semana</span
+          >
+          <span class="text-[15px] font-bold tabular-nums">{{ weekTotal() }}</span>
+        </div>
+        <div class="flex h-[74px] items-end gap-1.5" aria-hidden="true">
+          @for (day of week(); track day.label; let i = $index) {
+            <span class="flex h-full flex-1 flex-col items-center justify-end gap-1">
+              <span
+                class="w-full rounded-[5px]"
+                [class]="i === bestDay() ? 'bg-ink' : 'bg-[#c9d0cc]'"
+                [style.height]="barHeight(day)"
+              ></span>
+              <span
+                class="text-[10px] font-semibold"
+                [class]="i === bestDay() ? 'text-ink' : 'text-muted'"
+                >{{ day.label }}</span
+              >
+            </span>
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <section aria-label="Herramientas" class="flex flex-col gap-3">
+    <h2 class="text-[19px] font-bold tracking-[-0.02em]">Herramientas</h2>
+    <div class="grid grid-cols-3 gap-3 xl:grid-cols-6">
+      @for (tool of tools(); track tool.path) {
+        @if (tool.only !== 'mobile') {
+          <a
+            [routerLink]="tool.path"
+            class="flex flex-col gap-4 rounded-[22px] p-[18px] transition"
+            [class]="
+              tool.featured
+                ? 'bg-ink text-white hover:bg-ink-3'
+                : 'bg-white text-ink ring-[1.5px] ring-[#eef0ee] hover:bg-soft'
+            "
+          >
+            <span class="flex items-center justify-between">
+              <span
+                class="flex size-[42px] items-center justify-center rounded-xl"
+                [class]="tool.featured ? 'bg-mint text-ink' : 'bg-[#f4f6f5]'"
+              >
+                <svg
+                  class="size-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path [attr.d]="tool.icon" />
+                </svg>
+              </span>
+              @if (tool.soon) {
+                <span
+                  class="rounded-full px-[9px] py-1 text-[11px] font-bold whitespace-nowrap"
+                  [class]="tool.featured ? 'bg-[#2a302d] text-mint' : 'bg-[#f4f6f5] text-muted'"
+                  >Muy pronto</span
+                >
+              }
+            </span>
+            <span class="flex flex-col gap-[3px]">
+              <span class="text-base font-bold">{{ tool.label }}</span>
+              <span
+                class="text-[13px] leading-snug"
+                [class]="tool.featured ? 'text-mute-dark' : 'text-muted'"
+                >{{ tool.hint }}</span
+              >
+            </span>
+          </a>
+        }
+      }
+    </div>
+  </section>
+</div>
+
+<ng-template #quick let-mobile="mobile">
+  <button
+    type="button"
+    (click)="openScreen()"
+    class="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-ink-3 text-center font-bold text-white transition hover:bg-[#353c38]"
+    [class]="mobile ? 'h-[60px] text-xs' : 'h-[76px] text-[13px]'"
+  >
+    <svg
+      class="size-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path [attr.d]="screenIcon" />
+    </svg>
+    {{ mobile ? 'Caja' : 'Pantalla de caja' }}
+  </button>
+  <a
+    routerLink="/cobrar"
+    [queryParams]="{ enviar: 'celular', volver: '/negocios/' + b.id + '/inicio' }"
+    class="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-ink-3 text-center font-bold text-white transition hover:bg-[#353c38]"
+    [class]="mobile ? 'h-[60px] text-xs' : 'h-[76px] text-[13px]'"
+  >
+    <svg
+      class="size-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path [attr.d]="phoneIcon" />
+    </svg>
+    A su celular
+  </a>
+  <a
+    routerLink="/cobrar"
+    [queryParams]="{ enviar: 'link', volver: '/negocios/' + b.id + '/inicio' }"
+    class="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-ink-3 text-center font-bold text-white transition hover:bg-[#353c38]"
+    [class]="mobile ? 'h-[60px] text-xs' : 'h-[76px] text-[13px]'"
+  >
+    <svg
+      class="size-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path [attr.d]="icons.link" />
+    </svg>
+    {{ mobile ? 'Link' : 'Link de pago' }}
+  </a>
+  <a
+    routerLink="/verificar"
+    [queryParams]="{ negocio: b.id }"
+    class="flex flex-col items-center justify-center gap-1.5 rounded-2xl bg-ink-3 text-center font-bold text-white transition hover:bg-[#353c38]"
+    [class]="mobile ? 'h-[60px] text-xs' : 'h-[76px] text-[13px]'"
+  >
+    <svg
+      class="size-5"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="#5ef2b6"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path [attr.d]="icons.shield" />
+    </svg>
+    ¿Me pagó?
+  </a>
+</ng-template>
+
+<ng-template #noSales>
+  <p
+    class="mt-1.5 rounded-[18px] border-[1.5px] border-dashed border-line px-4 py-3 text-center text-sm leading-[1.45] text-muted"
+  >
+    Aún no hay ventas de {{ business().name }}. Las que cobres con este perfil aparecen aquí.
+  </p>
+</ng-template>
+
+@if (securityOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 backdrop-blur-[2px] lg:items-center"
+    (click)="closeSecurity()"
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="security-title"
+      (click)="$event.stopPropagation()"
+      class="flex w-full max-w-md flex-col gap-4 rounded-t-[28px] bg-white p-6 pb-8 lg:rounded-[28px] lg:pb-6"
+    >
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex flex-col gap-1">
+          <h2 id="security-title" class="text-xl font-bold tracking-[-0.02em]">Seguridad del ID</h2>
+          <p class="text-[13px] leading-snug text-muted">
+            El ID actual es <strong class="text-ink">{{ businessCode() }}</strong>. Al rotarlo, el
+            anterior deja de funcionar.
+          </p>
+        </div>
+        <button
+          type="button"
+          (click)="closeSecurity()"
+          [disabled]="rotating()"
+          aria-label="Cerrar"
+          class="flex size-10 flex-none cursor-pointer items-center justify-center rounded-full bg-soft disabled:opacity-50"
+        >
+          <svg
+            class="size-[18px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <label class="flex cursor-pointer items-start gap-3 rounded-[18px] bg-soft p-3.5">
+        <input
+          type="checkbox"
+          [checked]="revokeTeam()"
+          (change)="onRevokeChange($event)"
+          class="mt-0.5 size-4 accent-ink"
+        />
+        <span class="flex flex-col gap-0.5">
+          <span class="text-sm font-bold">Sacar también al equipo actual</span>
+          <span class="text-xs leading-snug text-muted">
+            Se quitará el acceso a {{ teamPeople() }}
+            {{ teamPeople() === 1 ? 'persona' : 'personas' }} y se cancelarán invitaciones y
+            solicitudes.
+          </span>
+        </span>
+      </label>
+
+      @if (securityError()) {
+        <p
+          role="alert"
+          class="rounded-xl bg-[#fde8e6] px-3.5 py-2.5 text-sm font-semibold text-[#a8322a]"
+        >
+          {{ securityError() }}
+        </p>
+      }
+
+      <div class="flex flex-col gap-2 sm:flex-row-reverse">
+        <button
+          type="button"
+          (click)="rotateCode()"
+          [disabled]="rotating()"
+          [style.background-color]="revokeTeam() ? '#a8322a' : '#0b0d0c'"
+          class="h-12 flex-1 cursor-pointer rounded-[16px] text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {{ rotating() ? 'Rotando…' : revokeTeam() ? 'Rotar y revocar equipo' : 'Rotar ID' }}
+        </button>
+        <button
+          type="button"
+          (click)="closeSecurity()"
+          [disabled]="rotating()"
+          class="h-12 flex-1 cursor-pointer rounded-[16px] bg-soft text-sm font-bold disabled:opacity-50"
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+}
