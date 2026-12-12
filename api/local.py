@@ -38,6 +38,7 @@ def prepare_aws() -> None:
         APP_SECRET="cobra",
         APP_URL_PARAMETER="/cobra/app-url",
     )
+    os.environ.setdefault("BEDROCK_ENABLED", "0")
     boto3.client("dynamodb").create_table(
         TableName="cobra",
         BillingMode="PAY_PER_REQUEST",

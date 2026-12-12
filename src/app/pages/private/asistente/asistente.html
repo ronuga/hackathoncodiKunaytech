@@ -115,11 +115,53 @@
         </div>
       } @else {
         <div class="flex flex-col gap-3">
-          <p
-            class="max-w-[90%] self-start rounded-[20px] rounded-bl-md bg-white px-4 py-3 text-sm leading-relaxed ring-[1.5px] ring-[#eef0ee]"
-          >
-            {{ m.text }}
-          </p>
+          <div class="flex max-w-[90%] flex-col gap-1.5 self-start">
+            <p
+              class="rounded-[20px] rounded-bl-md bg-white px-4 py-3 text-sm leading-relaxed ring-[1.5px] ring-[#eef0ee]"
+            >
+              {{ m.text }}
+            </p>
+            <div class="no-print flex items-center gap-2 pl-1">
+              <button
+                type="button"
+                (click)="toggleVoice(m)"
+                [attr.aria-label]="speaking() === m.id ? 'Detener la voz' : 'Escuchar la respuesta'"
+                class="flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold text-muted hover:bg-soft"
+              >
+                <svg
+                  class="size-3.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  @if (speaking() === m.id) {
+                    <rect x="6" y="6" width="12" height="12" rx="2" />
+                  } @else {
+                    <path d="M11 5 6 9H2v6h4l5 4V5z" />
+                    <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
+                  }
+                </svg>
+                {{
+                  loadingVoice() === m.id
+                    ? 'Preparando voz…'
+                    : speaking() === m.id
+                      ? 'Detener'
+                      : 'Escuchar'
+                }}
+              </button>
+              @if (m.reply?.ai) {
+                <span
+                  class="rounded-full bg-[#dcfbee] px-2.5 py-1 text-[11px] font-bold text-forest"
+                  title="Respuesta generada con Amazon Bedrock usando tus datos reales"
+                  >✦ Amazon Bedrock</span
+                >
+              }
+            </div>
+          </div>
 
           @if (m.reply; as r) {
             @if (r.cards?.length) {
@@ -468,13 +510,39 @@
         #field
         rows="1"
         maxlength="500"
-        placeholder="Pregunta algo o escribe / para ver comandos"
+        [placeholder]="listening() ? 'Te escucho…' : 'Pregunta algo o escribe / para ver comandos'"
         aria-label="Tu pregunta"
         [value]="draft()"
         (input)="draft.set($any($event.target).value)"
         (keydown)="onKey($event)"
         class="max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2.5 text-[15px] outline-none"
       ></textarea>
+      @if (canListen) {
+        <button
+          type="button"
+          (click)="listen()"
+          [attr.aria-label]="listening() ? 'Dejar de escuchar' : 'Preguntar con tu voz'"
+          [attr.aria-pressed]="listening()"
+          [class]="
+            listening() ? 'animate-pulse bg-[#dcfbee] text-forest' : 'text-muted hover:bg-soft'
+          "
+          class="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full"
+        >
+          <svg
+            class="size-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="9" y="3" width="6" height="11" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+          </svg>
+        </button>
+      }
       <button
         type="submit"
         [disabled]="thinking() || !draft().trim()"
