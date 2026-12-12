@@ -1,4 +1,4 @@
-from cobra import assistant, conversations
+from cobra import assistant, conversations, voice
 from cobra.http import Request, Response, Router
 from cobra.sessions import require_user
 
@@ -13,6 +13,13 @@ def hints(request: Request) -> Response:
 @handler.route("POST", "/api/assistant")
 def ask(request: Request) -> Response:
     return Response(body=assistant.chat(require_user(request), request.json()))
+
+
+@handler.route("POST", "/api/assistant/voice")
+def speak(request: Request) -> Response:
+    require_user(request)
+    audio = voice.speak(request.json().get("text"))
+    return Response(body=audio, headers={"content-type": "audio/mpeg"})
 
 
 @handler.route("GET", "/api/assistant/conversations")

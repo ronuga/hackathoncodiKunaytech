@@ -2,7 +2,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
-from cobra import conversations, intents, profiles, reports, store, tutorials
+from cobra import brain, conversations, intents, profiles, reports, store, tutorials
 from cobra.http import HttpError
 from cobra.intents import Intent, Range
 from cobra.profiles import Access
@@ -27,6 +27,14 @@ COMMANDS = (
 )
 ROLES = {"owner": "Dueño", "admin": "Administrador", "cashier": "Cajero"}
 WITHOUT_BUSINESS: tuple[Intent, ...] = ("ayuda", "guia", "saludo", "desconocido")
+NARRATED: tuple[Intent, ...] = (
+    "comercios",
+    "ventas",
+    "clientes",
+    "pendientes",
+    "promociones",
+    "reporte",
+)
 
 Reply = dict[str, Any]
 
@@ -93,13 +101,39 @@ def chat(user: SessionUser, body: dict[str, Any]) -> Reply:
     message = message.strip()[:MAX_MESSAGE] if isinstance(message, str) else ""
     if not message:
         raise HttpError(400, "Escrive tu pregunta.")
-    reply = answer(user, message, body.get("businessId"))
+    reply = _smart_answer(user, message, body.get("businessId"))
     conversation_id = conversations.save(user.id, body.get("conversationId"), message, reply)
     return {**reply, "conversationId": conversation_id}
 
 
-def answer(user: SessionUser, message: str, business_id: object = None) -> Reply:
-    intent = intents.intent_of(message)
+def _smart_answer(user: SessionUser, message: str, business_id: object) -> Reply:
+    if not brain.available() or message.startswith("/") or intents.asked_title(message) is not None:
+        return answer(user, message, business_id)
+    businesses = profiles.all_of(user.id)
+    current = next((b for b in businesses if b.business_id == business_id), None)
+    decision = brain.route(
+        message,
+        [_name(access) for access in businesses],
+        _name(current) if current else None,
+        now_ms(),
+    )
+    if decision is None:
+        return answer(user, message, business_id)
+    if isinstance(decision, str):
+        question = _understand(user, message, business_id)
+        return _reply(decision, question.remembered, suggestions=_starters(question), ai=True)
+    reply = answer(user, decision.message, business_id, decision.intent)
+    if decision.intent in NARRATED and (
+        reply.get("table") or reply.get("cards") or reply.get("report")
+    ):
+        reply["text"] = brain.narrate(message, reply) or reply["text"]
+    return {**reply, "ai": True}
+
+
+def answer(
+    user: SessionUser, message: str, business_id: object = None, intent: Intent | None = None
+) -> Reply:
+    intent = intent or intents.intent_of(message)
     question = _understand(user, message, business_id)
     if not question.businesses and intent not in WITHOUT_BUSINESS:
         return _reply(

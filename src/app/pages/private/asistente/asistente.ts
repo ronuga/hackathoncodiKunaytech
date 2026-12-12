@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   inject,
@@ -29,6 +30,27 @@ interface Message {
 }
 
 const BUSINESS_COMMAND = /^\/(comercio|negocio)s?\b/i;
+
+interface Recognition {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+
+type RecognitionApi = new () => Recognition;
+
+function recognitionApi(): RecognitionApi | null {
+  if (typeof window === 'undefined') return null;
+  const speech = window as unknown as {
+    SpeechRecognition?: RecognitionApi;
+    webkitSpeechRecognition?: RecognitionApi;
+  };
+  return speech.SpeechRecognition ?? speech.webkitSpeechRecognition ?? null;
+}
 
 @Component({
   selector: 'app-asistente',
@@ -100,6 +122,14 @@ export class Asistente {
   protected readonly history = signal<ConversationSummary[]>([]);
   protected readonly historyOpen = signal(false);
   protected readonly opening = signal<string | null>(null);
+  protected readonly canListen = recognitionApi() !== null;
+  protected readonly listening = signal(false);
+  protected readonly speaking = signal<number | null>(null);
+  protected readonly loadingVoice = signal<number | null>(null);
+  private recognition: Recognition | null = null;
+  private audio: HTMLAudioElement | null = null;
+  private audioUrl: string | null = null;
+  private askedAloud = false;
   private next = 0;
 
   protected readonly menu = computed(() => {
@@ -147,6 +177,10 @@ export class Asistente {
       .then((h) => this.hints.set(h))
       .catch(() => undefined);
     void this.loadHistory();
+    inject(DestroyRef).onDestroy(() => {
+      this.recognition?.stop();
+      this.stopVoice();
+    });
   }
 
   private async loadHistory(): Promise<void> {
@@ -237,6 +271,8 @@ export class Asistente {
 
   protected async send(text = this.draft()): Promise<void> {
     const message = text.trim();
+    const aloud = this.askedAloud;
+    this.askedAloud = false;
     if (!message || this.thinking()) return;
     this.draft.set('');
     this.push({ from: 'me', text: message });
@@ -247,7 +283,8 @@ export class Asistente {
       if (reply.conversationId !== this.conversationId())
         this.conversationId.set(reply.conversationId);
       void this.loadHistory();
-      this.push({ from: 'cobra', text: reply.text, reply });
+      const id = this.push({ from: 'cobra', text: reply.text, reply });
+      if (aloud) void this.speak(id, reply.text);
     } catch (err) {
       const msg =
         err instanceof HttpErrorResponse
@@ -261,6 +298,69 @@ export class Asistente {
       this.thinking.set(false);
       this.field()?.nativeElement.focus();
     }
+  }
+
+  protected listen(): void {
+    if (this.recognition) {
+      this.recognition.stop();
+      return;
+    }
+    const Api = recognitionApi();
+    if (!Api || this.thinking()) return;
+    this.stopVoice();
+    const recognition = new Api();
+    recognition.lang = 'es-MX';
+    recognition.interimResults = true;
+    let heard = '';
+    recognition.onresult = (event) => {
+      heard = Array.from(event.results, (result) => result[0]?.transcript ?? '').join('');
+      this.draft.set(heard);
+    };
+    recognition.onerror = () => this.listening.set(false);
+    recognition.onend = () => {
+      this.recognition = null;
+      this.listening.set(false);
+      if (!heard.trim()) return;
+      this.askedAloud = true;
+      void this.send(heard);
+    };
+    this.recognition = recognition;
+    this.listening.set(true);
+    recognition.start();
+  }
+
+  protected toggleVoice(m: Message): void {
+    if (this.speaking() === m.id || this.loadingVoice() === m.id) this.stopVoice();
+    else void this.speak(m.id, m.text);
+  }
+
+  private async speak(id: number, text: string): Promise<void> {
+    this.stopVoice();
+    this.loadingVoice.set(id);
+    try {
+      const blob = await this.api.speak(text);
+      if (this.loadingVoice() !== id) return;
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.onended = () => this.audio === audio && this.stopVoice();
+      audio.onerror = () => this.audio === audio && this.stopVoice();
+      this.audio = audio;
+      this.audioUrl = url;
+      this.loadingVoice.set(null);
+      this.speaking.set(id);
+      await audio.play();
+    } catch {
+      if (this.loadingVoice() === id || this.speaking() === id) this.stopVoice();
+    }
+  }
+
+  private stopVoice(): void {
+    this.audio?.pause();
+    if (this.audioUrl) URL.revokeObjectURL(this.audioUrl);
+    this.audio = null;
+    this.audioUrl = null;
+    this.speaking.set(null);
+    this.loadingVoice.set(null);
   }
 
   protected useCommand(command: string, needsBusiness: boolean): void {
@@ -334,10 +434,12 @@ export class Asistente {
     }).format(at);
   }
 
-  private push(message: Omit<Message, 'id'>): void {
-    this.messages.update((list) => [...list, { ...message, id: ++this.next }]);
+  private push(message: Omit<Message, 'id'>): number {
+    const id = ++this.next;
+    this.messages.update((list) => [...list, { ...message, id }]);
     setTimeout(() =>
       this.scroller()?.nativeElement.scrollIntoView?.({ behavior: 'smooth', block: 'end' }),
     );
+    return id;
   }
 }

@@ -18,6 +18,7 @@ export interface AssistantReport {
 
 export interface AssistantReply {
   text: string;
+  ai?: boolean;
   business: { id: string; name: string } | null;
   cards?: Array<{
     title: string;
@@ -86,6 +87,12 @@ export class AssistantService {
         ...(businessId ? { businessId } : {}),
         ...(conversationId ? { conversationId } : {}),
       }),
+    );
+  }
+
+  speak(text: string): Promise<Blob> {
+    return firstValueFrom(
+      this.http.post('/api/assistant/voice', { text }, { responseType: 'blob' }),
     );
   }
 

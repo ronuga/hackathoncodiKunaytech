@@ -34,6 +34,7 @@ FUNCTIONS = (
 )
 USES_TABLE = set(FUNCTIONS) - {"auth", "health"}
 USES_PEY_KEY = {"charges", "pey"}
+BEDROCK_MODEL_ID = "us.amazon.nova-2-lite-v1:0"
 SPA_ROUTES = """
 function handler(event) {
   var request = event.request;
@@ -169,7 +170,26 @@ class CobraStack(Stack):
             self.table.grant_read_write_data(function)
         if name in USES_PEY_KEY:
             self.pey_key.grant_encrypt_decrypt(function)
+        if name == "assistant":
+            self._grant_ai(function)
         return function
+
+    def _grant_ai(self, function: lambda_.Function) -> None:
+        function.add_environment("BEDROCK_MODEL_ID", BEDROCK_MODEL_ID)
+        function.add_to_role_policy(
+            iam.PolicyStatement(
+                actions=["bedrock:InvokeModel"],
+                resources=[
+                    "arn:aws:bedrock:*::foundation-model/*",
+                    self.format_arn(
+                        service="bedrock", resource="inference-profile", resource_name="*"
+                    ),
+                ],
+            )
+        )
+        function.add_to_role_policy(
+            iam.PolicyStatement(actions=["polly:SynthesizeSpeech"], resources=["*"])
+        )
 
     def _create_site(self, api: apigateway.HttpApi) -> cloudfront.Distribution:
         bucket = s3.Bucket(
